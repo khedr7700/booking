@@ -6,8 +6,8 @@
 main{max-width:640px;margin:auto;padding:12px}
 .c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
 h2{font-size:15px;margin:0 0 10px}
-input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:40px}
-input,select{width:100%;margin-bottom:8px}
+input,select,button,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:40px}
+input,select,textarea{width:100%;margin-bottom:8px}
 button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 .r{display:flex;gap:8px}.r>*{flex:1}
 .i{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
@@ -23,16 +23,18 @@ const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let S=null,me=null,B=[],SV=[],HR=[],st={b:'all',d:iso(nowC())};
+const digits=s=>String(s||'').replace(/\D/g,'');
+let S=null,me=null,B=[],ALL=[],SV=[],HR=[],tm,st={b:'all',d:iso(nowC()),tab:'ap'};
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+const bn=id=>(ALL.find(b=>b.id==id)||{}).name||'';
 async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
 async function api(p,o={}){
   if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
   const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
   if(r.status==401){out();return}
   const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
-function out(){S=null;me=null;st.l=null;sv();R()}
+function out(){S=null;me=null;st.l=null;st.pl=null;st.pf=null;sv();R()}
 async function login(){if(await tok('password',{email:val('u'),password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
 async function init(){
   const m=await api('staff?select=*');if(!m)return;
@@ -40,7 +42,7 @@ async function init(){
   if(me.role=='warehouse'){st.l=[];return R()}
   const [a,b,c]=await Promise.all([api('branches?select=*&order=id'),api('services?select=*&bookable=eq.true'),api('branch_hours?select=*')]);
   if(!a||!b||!c)return;
-  B=me.role=='owner'?a.d:a.d.filter(x=>me.branches.includes(x.id));SV=b.d;HR=c.d;
+  ALL=a.d;B=me.role=='owner'?a.d:a.d.filter(x=>me.branches.includes(x.id));SV=b.d;HR=c.d;
   st.b=B.length>1?'all':B[0].id;await load()}
 async function load(){
   const t=nowC();t.setDate(t.getDate()+1);st.tm=iso(t);
@@ -48,33 +50,76 @@ async function load(){
   const [x,y]=await Promise.all([api('appointments?select=*&date=eq.'+st.d+f+'&order=time'),api('appointments?select=*&date=eq.'+st.tm+'&status=eq.'+encodeURIComponent('محجوز')+f+'&order=time')]);
   if(!x||!y)return;st.l=x.d;st.t=y.d;R()}
 const wl=a=>{let n=(a.phone||'').replace(/\D/g,'');if(!n)return '';if(n[0]=='0')n='20'+n.slice(1);
-  const br=B.find(b=>b.id==a.branch_id),m=`أهلاً ${a.patient_name}، تذكير بموعدك في عيادة ${br?br.name:''} يوم ${DN[new Date(a.date+'T00:00').getDay()]} ${a.date} الساعة ${a.time.slice(0,5)} (${a.service}). مستنينك 🌿`;
+  const m=`أهلاً ${a.patient_name}، تذكير بموعدك في عيادة ${bn(a.branch_id)} يوم ${DN[new Date(a.date+'T00:00').getDay()]} ${a.date} الساعة ${a.time.slice(0,5)} (${a.service}). مستنينك 🌿`;
   return `<a class="w" target="_blank" rel="noopener" onclick="mark('${a.id}')" href="https://wa.me/${n}?text=${encodeURIComponent(m)}">${a.reminded?'تم الإرسال ✓':'واتساب'}</a>`};
 async function mark(id){await api('appointments?id=eq.'+id,{method:'PATCH',body:JSON.stringify({reminded:true})});setTimeout(load,500)}
 async function cyc(id,s){await api('appointments?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:{'محجوز':'تم','تم':'ملغي','ملغي':'محجوز'}[s]})});load()}
 function fs(){const b=val('fb');$('fs').innerHTML=SV.filter(s=>s.branch_id==b).map(s=>`<option>${esc(s.name)}</option>`).join('')}
+async function findPt(n,p){
+  if(!p)return null;
+  const r=await api('patients?select=id&phone=eq.'+p+'&name=eq.'+encodeURIComponent(n)+'&limit=1');
+  if(r&&r.d&&r.d[0])return r.d[0].id;
+  const c=await api('patients',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name:n,phone:p})});
+  return c&&c.ok&&c.d&&c.d[0]?c.d[0].id:null}
 async function add(){
-  const b=+val('fb'),d=val('fd'),t=val('ft'),n=val('fn');
+  const b=+val('fb'),d=val('fd'),t=val('ft'),n=val('fn'),p=digits(val('fp'));
   if(!d||!t||n.length<2)return alert('اكمل الاسم والتاريخ والوقت');
   const h=HR.find(x=>x.branch_id==b&&x.dow==new Date(d+'T00:00').getDay()),m=+t.slice(0,2)+ +t.slice(3,5)/60;
   if(!h||m<h.open_h||m>=h.close_h)if(!confirm('الميعاد خارج مواعيد الفرع. تكمل؟'))return;
-  const r=await api('appointments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({branch_id:b,date:d,time:t,service:val('fs'),patient_name:n,phone:val('fp'),source:val('fo')})});
+  const pid=await findPt(n,p);
+  const r=await api('appointments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({branch_id:b,date:d,time:t,service:val('fs'),patient_name:n,phone:p,patient_id:pid,source:val('fo')})});
   if(r&&r.s==409)return alert('الميعاد ده محجوز بالفعل في الفرع');
   if(r&&r.s==403)return alert('مش مسموح لك بالحجز في الفرع ده');
   if(r&&!r.ok)return alert('حصل خطأ، جرّب تاني');
-  st.d=d;await load()}
+  st.pre=null;st.d=d;await load()}
+/* المرضى */
+const plHtml=()=>(st.pl||[]).map(p=>`<div class="i"><div>${esc(p.name)}<div class="m">${esc(p.phone||'')}${p.age?' · '+esc(p.age)+' سنة':''}</div></div><button class="s" onclick="openPt('${p.id}')">الملف</button></div>`).join('')||'<div class="m">لا يوجد مرضى</div>';
+async function searchPt(q){
+  q=(q||'').replace(/[(),*]/g,'').trim();const e=encodeURIComponent(q);
+  const r=await api('patients?select=*&order=created_at.desc&limit=30'+(q?'&or=(name.ilike.*'+e+'*,phone.ilike.*'+e+'*)':''));
+  if(!r)return;st.pl=r.d;if($('pl'))$('pl').innerHTML=plHtml()}
+const dbs=q=>{clearTimeout(tm);tm=setTimeout(()=>searchPt(q),350)};
+async function addPt(){
+  const n=val('pn'),p=digits(val('pp')),g=val('pa');if(n.length<2)return alert('اكتب الاسم');
+  const r=await api('patients',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:n,phone:p||null,age:g?+g:null})});
+  if(r&&!r.ok)return alert('حصل خطأ، جرّب تاني');
+  $('pn').value=$('pp').value=$('pa').value='';searchPt(n)}
+async function openPt(id){
+  const r=await api('patients?select=*&id=eq.'+id);if(!r||!r.d[0])return;const p=r.d[0];
+  const q='appointments?select=*&or=(patient_id.eq.'+id+(p.phone?',phone.eq.'+p.phone:'')+')&order=date.desc&limit=30';
+  const [n,v]=await Promise.all([api('patient_notes?select=*&patient_id=eq.'+id+'&order=created_at.desc'),api(q)]);
+  if(!n||!v)return;st.pf={p,n:n.d,v:v.d};R()}
+async function addNote(id){
+  const b=val('nb');if(!b)return alert('اكتب التفاصيل');
+  const r=await api('patient_notes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({patient_id:id,branch_id:me.branches.length==1?me.branches[0]:null,kind:val('nk'),body:b})});
+  if(r&&!r.ok)return alert('حصل خطأ، جرّب تاني');
+  openPt(id)}
+function bk(){const p=st.pf.p;st.pre={n:p.name,p:p.phone||''};st.tab='ap';st.pf=null;R()}
+const fileHtml=()=>{const {p,n,v}=st.pf;return `<button class="s" onclick="st.pf=null;R()" style="margin-bottom:10px">← رجوع</button>
+<div class="c"><b style="font-size:17px">${esc(p.name)}</b><div class="m">${esc(p.phone||'')}${p.age?' · '+esc(p.age)+' سنة':''}</div><div style="margin-top:8px"><button class="s p" onclick="bk()">حجز موعد</button></div></div>
+<div class="c"><h2>إضافة للسجل</h2><select id="nk"><option>تشخيص</option><option>روشتة</option><option>علاج طبيعي</option><option>تحاليل وأشعة</option><option>ملاحظة</option></select><textarea id="nb" rows="3" placeholder="التفاصيل"></textarea><button class="p" style="width:100%" onclick="addNote('${p.id}')">حفظ</button></div>
+<div class="c"><h2>السجل الطبي</h2>${n.map(x=>`<div class="i" style="display:block"><b>${esc(x.kind)}</b> <span class="m">${esc(x.created_at.slice(0,10))}${x.branch_id?' · '+esc(bn(x.branch_id)):''}</span><div style="white-space:pre-wrap">${esc(x.body)}</div></div>`).join('')||'<div class="m">لا يوجد سجل</div>'}</div>
+<div class="c"><h2>الزيارات</h2>${v.map(a=>`<div class="i"><span>${esc(a.date)} ${esc(a.time.slice(0,5))} · ${esc(a.service)}</span><span class="m">${esc(bn(a.branch_id))} · ${esc(a.status)}</span></div>`).join('')||'<div class="m">لا توجد زيارات</div>'}</div>`};
 function R(){
   const a=$('a');
   if(!S){a.innerHTML=`<div class="c"><h2>🏥 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
   if(!me||!st.l){a.innerHTML='<div class="m">جاري التحميل...</div>';return}
-  const top=`<div class="r" style="align-items:center;margin-bottom:12px"><b>🏥 ${esc(me.name)}</b><button class="s" style="flex:none" onclick="out()">خروج</button></div>`;
-  if(me.role=='warehouse'){a.innerHTML=top+`<div class="c"><h2>📦 المخزن</h2><div class="m">شاشة المخزن هتتفعل مع نقل الأدوية في الخطوة الجاية.</div></div>`;return}
+  const hd=`<div class="r" style="align-items:center;margin-bottom:12px"><b>🏥 ${esc(me.name)}</b><button class="s" style="flex:none" onclick="out()">خروج</button></div>`;
+  if(me.role=='warehouse'){a.innerHTML=hd+`<div class="c"><h2>📦 المخزن</h2><div class="m">شاشة المخزن هتتفعل مع نقل الأدوية في الخطوة الجاية.</div></div>`;return}
+  const tb=(k,t)=>`<button class="s ${st.tab==k?'p':''}" onclick="st.tab='${k}';st.pf=null;R()">${t}</button>`;
+  const top=hd+`<div class="r" style="margin-bottom:12px">${tb('ap','المواعيد')}${tb('pt','المرضى')}</div>`;
+  if(st.tab=='pt'){
+    if(st.pf){a.innerHTML=top+fileHtml();return}
+    a.innerHTML=top+`<div class="c"><h2>مريض جديد</h2><input id="pn" placeholder="الاسم"><input id="pp" type="tel" placeholder="رقم الموبايل"><input id="pa" type="number" placeholder="السن"><button class="p" style="width:100%" onclick="addPt()">إضافة</button></div>
+    <div class="c"><h2>بحث</h2><input placeholder="اسم أو رقم موبايل" oninput="dbs(this.value)"><div id="pl">${plHtml()}</div></div>`;
+    if(!st.pl)searchPt('');return}
   const bo=sel=>B.map(b=>`<option value="${b.id}"${b.id==sel?' selected':''}>${esc(b.name)}</option>`).join('');
-  const row=(x,tm)=>`<div class="i"><div><b>${x.time.slice(0,5)}</b> ${esc(x.patient_name)}<div class="m">${esc(x.service)} · ${esc(x.phone||'')}${tm?'':' · '+esc(x.source)}${st.b=='all'?' · '+esc((B.find(b=>b.id==x.branch_id)||{}).name):''}</div></div><div class="r" style="flex:none">${wl(x)}${tm?'':`<button class="s ${x.status=='تم'?'ok':x.status=='ملغي'?'bad':''}" onclick="cyc('${x.id}','${x.status}')">${x.status}</button>`}</div></div>`;
+  const row=(x,t)=>`<div class="i"><div><b>${x.time.slice(0,5)}</b> ${esc(x.patient_name)}<div class="m">${esc(x.service)} · ${esc(x.phone||'')}${t?'':' · '+esc(x.source)}${st.b=='all'?' · '+esc(bn(x.branch_id)):''}</div></div><div class="r" style="flex:none">${wl(x)}${t?'':`<button class="s ${x.status=='تم'?'ok':x.status=='ملغي'?'bad':''}" onclick="cyc('${x.id}','${x.status}')">${x.status}</button>`}</div></div>`;
+  const pre=st.pre||{};
   a.innerHTML=top+`${st.t.length?`<div class="c"><h2>🔔 تذكيرات بكرة (${st.t.length})</h2>${st.t.map(x=>row(x,1)).join('')}</div>`:''}
   <div class="c"><h2>حجز جديد</h2><select id="fb" onchange="fs()">${bo(st.b=='all'?B[0].id:st.b)}</select>
   <div class="r"><input id="fd" type="date" value="${st.d}"><input id="ft" type="time"></div>
-  <select id="fs"></select><input id="fn" placeholder="اسم المريض"><input id="fp" type="tel" placeholder="رقم الموبايل">
+  <select id="fs"></select><input id="fn" placeholder="اسم المريض" value="${esc(pre.n||'')}"><input id="fp" type="tel" placeholder="رقم الموبايل" value="${esc(pre.p||'')}">
   <select id="fo"><option>اتصال</option><option>واتساب</option><option>حضور</option></select>
   <button class="p" style="width:100%" onclick="add()">حفظ الحجز</button></div>
   <div class="c"><h2>المواعيد</h2><div class="r">${B.length>1?`<select onchange="st.b=this.value=='all'?'all':+this.value;load()"><option value="all">كل الفروع</option>${bo(st.b)}</select>`:''}<input type="date" value="${st.d}" onchange="st.d=this.value;load()"></div>
