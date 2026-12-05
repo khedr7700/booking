@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>الباكجات</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--ok:#1e8a4c;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--ok:#4cc27f;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:640px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:40px}
+input,select{width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.i{padding:9px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}.big{font-size:26px;font-weight:700}
+.s{min-height:32px;padding:4px 10px;font-size:13px}
+.dots{letter-spacing:3px;font-size:18px;color:var(--ac)}
+</style></head><body><main id="a"></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const USERS=[['manager@example.com','المدير'],['nob@example.com','سكرتيرة نوب طريف'],['abuqaramit@example.com','سكرتيرة أبو قراميط'],['kafrsaad@example.com','سكرتيرة الحجايزة وغزالة']];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let S=null,me=null,BN={},st={pt:null,pk:[],ss:[]},tm;
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function api(p,o={}){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
+  const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+  if(r.status==401){out();return}
+  const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
+function out(){S=null;me=null;st={pt:null,pk:[],ss:[]};sv();R()}
+async function login(){if(await tok('password',{email:$('u').value,password:$('p').value}))init();else $('er').textContent='الرقم السري غير صحيح'}
+async function init(){
+  const m=await api('staff?select=*');if(!m)return;me=m.d&&m.d[0];
+  if(!me||me.role=='warehouse'){alert('غير مسموح');return out()}
+  const b=await api('branches?select=*');if(b)b.d.forEach(x=>BN[x.id]=x.name);R()}
+const dbs=q=>{clearTimeout(tm);tm=setTimeout(()=>find(q),350)};
+async function find(q){
+  q=q.replace(/[(),*]/g,'').trim();if(q.length<2){$('pl').innerHTML='';return}
+  const e=encodeURIComponent(q),r=await api('patients?select=id,name,phone&or=(name.ilike.*'+e+'*,phone.ilike.*'+e+'*)&limit=15');
+  if(!r)return;$('pl').innerHTML=r.d.map(p=>`<div class="i"><div>${esc(p.name)}<div class="m">${esc(p.phone||'')}</div></div><button class="s" onclick="openPt('${p.id}')">الباكجات</button></div>`).join('')||'<div class="m">مفيش نتايج</div>'}
+async function openPt(id){
+  const [p,k]=await Promise.all([api('patients?select=*&id=eq.'+id),api('patient_packages?select=*&patient_id=eq.'+id+'&order=created_at.desc')]);
+  if(!p||!k)return;let ss=[];
+  if(k.d.length){const s=await api('package_sessions?select=*&pkg_id=in.('+k.d.map(x=>x.id).join(',')+')&order=created_at.desc');if(s)ss=s.d}
+  st={pt:p.d[0],pk:k.d,ss};R()}
+async function use(id){
+  if(!confirm('تسجيل جلسة وخصمها من الباكج؟'))return;
+  const r=await api('rpc/use_session',{method:'POST',body:JSON.stringify({p_pkg:id})});
+  if(!r)return;if(r.d!=='ok')alert(r.ok?r.d:'حصل خطأ، جرّب تاني');openPt(st.pt.id)}
+function R(){
+  const a=$('a');
+  if(!S){a.innerHTML=`<div class="c"><h2>🎟️ دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
+  if(!me){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
+  const hd=`<div class="r" style="margin-bottom:12px"><b>🎟️ ${esc(me.name)}</b><button class="s" style="flex:none" onclick="out()">خروج</button></div>`;
+  if(!st.pt){a.innerHTML=hd+`<div class="c"><h2>دوّر على المريض</h2><input placeholder="اسم أو رقم موبايل" oninput="dbs(this.value)"><div id="pl"></div></div>`;return}
+  const p=st.pt;
+  a.innerHTML=hd+`<button class="s" onclick="st.pt=null;R()" style="margin-bottom:10px">← رجوع</button><div class="c"><b style="font-size:17px">${esc(p.name)}</b><div class="m">${esc(p.phone||'')}</div></div>`+
+  (st.pk.map(k=>{const left=k.total-k.used,h=st.ss.filter(s=>s.pkg_id==k.id);return `<div class="c"><div class="m">${esc(k.name)} · ${esc(fd(k.created_at))}</div>
+  <div class="big ${left?'ok':'bad'}">${left?'متبقي '+left+' من '+k.total:'الباكج خلص'}</div>
+  <div class="dots">${'●'.repeat(k.used)}${'○'.repeat(left)}</div>
+  ${left?`<button class="p" style="width:100%;margin-top:8px" onclick="use('${k.id}')">تسجيل جلسة</button>`:''}
+  ${h.map(s=>`<div class="i"><span>${esc(fd(s.created_at))}</span><span class="m">${esc(BN[s.branch_id]||'')}</span></div>`).join('')}</div>`}).join('')||'<div class="c m">المريض ده ملوش باكجات</div>')}
+if(S)init();else R();
+</script></body></html>
