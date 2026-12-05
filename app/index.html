@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="وي كير"><link rel="apple-touch-icon" href="/logo.png"><title>مركز وي كير</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--gr:#5a9a2d;--ot:#fff;--mu:#6b7585;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--gr:#8cc760;--ot:#08242a;--mu:#98a2b3;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px Tahoma,Arial,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+.hd{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:10px}.hd img{width:100%;display:block}
+.who{text-align:center;color:var(--gr);font-weight:700;margin:6px 0 14px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:44px;width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+a.t{display:block;padding:16px;margin-bottom:10px;background:var(--cd);border:1px solid var(--bd);border-right:5px solid var(--ac);border-radius:12px;color:var(--fg);text-decoration:none;font-size:17px}
+a.t small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
+.m{color:var(--mu);font-size:13px}.bad{color:var(--bad)}
+</style></head><body><main>
+<div class="hd"><img src="/logo.png" alt="مركز وي كير" onerror="this.parentNode.innerHTML='<h1 style=&quot;text-align:center&quot;>🏥 مركز وي كير</h1>'"></div>
+<div id="a"></div></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const USERS=[['manager@example.com','المدير'],['warehouse@example.com','المخزن'],['nob@example.com','سكرتيرة نوب طريف'],['abuqaramit@example.com','سكرتيرة أبو قراميط'],['kafrsaad@example.com','سكرتيرة الحجايزة وغزالة']];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null,me=null;
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function init(){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt}))return out();
+  const r=await fetch(U+'/rest/v1/staff?select=*',{headers:{apikey:K,Authorization:'Bearer '+S.at}});
+  if(!r.ok)return out();const d=await r.json();me=d[0];if(!me)return out();R()}
+async function login(){if(await tok('password',{email:$('u').value,password:$('p').value}))init();else $('er').textContent='الرقم السري غير صحيح'}
+function out(){S=null;me=null;sv();R()}
+const T={ap:['/staff/','📅 المواعيد والمرضى','حجز وملفات المرضى'],bl:['/bills/','🧾 الفواتير','بيع خدمات وأدوية'],pk:['/packages/','🎟️ الباكجات','رصيد جلسات العلاج الطبيعي'],st:['/stock/','📦 المخزن والأدوية','الكميات والتوزيع'],ow:['/owner/','📊 صفحة المدير','الدخل والمصروفات والجرد']};
+function R(){
+  const a=$('a');
+  if(!S||!me){a.innerHTML=`<div class="c"><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" onclick="login()">دخول</button><div id="er" class="bad"></div></div>`;if(S&&!me)init();return}
+  const k={owner:['ap','bl','pk','st','ow'],warehouse:['st'],secretary:['ap','bl','pk','st']}[me.role]||[];
+  a.innerHTML=`<div class="who">${esc(me.name)}</div>${k.map(x=>`<a class="t" href="${T[x][0]}">${T[x][1]}<small>${T[x][2]}</small></a>`).join('')}<button onclick="out()" style="margin-top:8px">خروج</button><div class="m" style="text-align:center;margin-top:10px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
+if(S)init();else R();
+</script></body></html>
