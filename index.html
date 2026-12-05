@@ -44,37 +44,35 @@ const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const lab=m=>{const h=m/60|0;return (h%12||12)+':'+pad(m%60)+' '+(h>=12?'م':'ص')};
-let B=[],HR=[],SV=[],st={},msg='';
+let B=[],HR=[],SV=[],CP=[],st={},msg='';
 async function init(){
-  try{[B,HR,SV]=await Promise.all([get('branches?select=*&order=id'),get('branch_hours?select=*'),get('services?select=*&bookable=eq.true')]);
-  if(!Array.isArray(B))throw 0}catch(e){a.textContent='حصل خطأ في التحميل، جرّب تاني';return}
+  try{[B,HR,SV,CP]=await Promise.all([get('branches?select=*&order=id'),get('branch_hours?select=*'),get('services?select=*&bookable=eq.true'),get('branch_capacity?select=*')]);
+  if(!Array.isArray(B)||!Array.isArray(CP))throw 0}catch(e){a.textContent='حصل خطأ في التحميل، جرّب تاني';return}
   R();
 }
 function nowC(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}))}
 function days(b){const o=[],n=nowC();for(let i=0;i<=30;i++){const d=new Date(n);d.setDate(n.getDate()+i);const h=HR.find(x=>x.branch_id==b&&x.dow==d.getDay());if(h)o.push({iso:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),d,h})}return o}
-function slots(){
-  const x=days(st.b).find(y=>y.iso==st.d),br=B.find(y=>y.id==st.b),n=nowC(),isT=x.iso==n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()),o=[];
-  for(let m=x.h.open_h*60;m<x.h.close_h*60;m+=br.slot_min){
-    if(st.taken&&st.taken.includes(pad(m/60|0)+':'+pad(m%60)))continue;
-    if(isT&&m<=n.getHours()*60+n.getMinutes())continue;
-    o.push(m)}
-  return o}
-const sel=(k,v)=>{st[k]=v;if(k=='b'){st.s=st.d=st.t=null}if(k=='d'){st.t=null;st.taken=null;loadTaken()}msg='';R()};
-async function loadTaken(){const r=await rpc('get_taken_slots',{p_branch:st.b,p_date:st.d});st.taken=Array.isArray(r)?r.map(x=>x.t.slice(0,5)):[];R()}
+const svc=()=>SV.find(x=>x.branch_id==st.b&&x.name==st.s);
+const cap=()=>CP.find(x=>x.branch_id==st.b&&x.resource==(svc()||{}).resource);
+async function loadWins(){const r=await rpc('get_windows',{p_branch:st.b,p_date:st.d,p_res:svc().resource});st.wins=Array.isArray(r)?r:[];R()}
+function avail(){
+  const s=svc(),c=cap(),n=nowC(),td=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()),nm=n.getHours()*60+n.getMinutes();
+  return st.wins.map(w=>({m:+w.ws.slice(0,2)*60+ +w.ws.slice(3,5),left:w.cap-w.used})).filter(w=>w.left>=s.units&&!(st.d==td&&w.m+c.window_min<=nm))}
+const sel=(k,v)=>{st[k]=v;if(k=='b'){st.s=st.d=st.t=null}if(k=='s'){st.d=st.t=null}if(k=='d'){st.t=null;st.wins=null;loadWins()}msg='';R()};
 function R(){
-  if(st.done){a.innerHTML=`<div class="c"><h2>✅ تم تسجيل حجزك</h2><div>${esc(st.done)}</div><p class="m">لو عايز تلغي أو تغير الميعاد كلم الفرع.</p></div>`;return}
+  if(st.done){a.innerHTML=`<div class="c"><h2>✅ تم تسجيل حجزك</h2><div>${esc(st.done)}</div><p class="m">هتتكشف بالدور داخل الفترة. لو عايز تلغي أو تغير الميعاد كلم الفرع.</p></div>`;return}
   let h=`<div class="c"><h2>1. اختار الفرع</h2><div class="g">${B.map(b=>`<button class="${st.b==b.id?'on':''}" onclick="sel('b',${b.id})">${esc(b.name)}</button>`).join('')}</div></div>`;
-  if(st.b){h+=`<div class="c"><h2>2. اختار الخدمة</h2><div class="g">${SV.filter(s=>s.branch_id==st.b).map(s=>`<button class="${st.s==s.name?'on':''}" onclick="sel('s',this.dataset.n)" data-n="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div></div>`}
+  if(st.b){h+=`<div class="c"><h2>2. اختار الخدمة</h2><div class="g">${SV.filter(s=>s.branch_id==st.b&&s.resource).map(s=>`<button class="${st.s==s.name?'on':''}" onclick="sel('s',this.dataset.n)" data-n="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div></div>`}
   if(st.s){h+=`<div class="c"><h2>3. اختار اليوم</h2><div class="g">${days(st.b).map(x=>`<button class="${st.d==x.iso?'on':''}" onclick="sel('d','${x.iso}')">${DN[x.d.getDay()]}<br><span class="m">${x.iso.slice(5)}</span></button>`).join('')}</div></div>`}
-  if(st.d){const s=st.taken?slots():[];h+=`<div class="c"><h2>4. اختار الساعة</h2>${st.t==null&&msg?`<div style="color:#c0392b;margin-bottom:8px">${esc(msg)}</div>`:''}${!st.taken?'<div class="m">جاري التحميل...</div>':s.length?`<div class="g">${s.map(m=>`<button class="${st.t==m?'on':''}" onclick="sel('t',${m})">${lab(m)}</button>`).join('')}</div>`:'<div class="m">مفيش مواعيد فاضية في اليوم ده، اختار يوم تاني</div>'}</div>`}
-  if(st.t!=null&&st.t!==undefined&&st.t!==''){h+=`<div class="c"><h2>5. بياناتك</h2><input id="n" placeholder="الاسم" value="${esc(st.n||'')}" oninput="st.n=this.value"><input id="p" type="tel" placeholder="رقم الموبايل" value="${esc(st.p||'')}" oninput="st.p=this.value">
+  if(st.d){const w=st.wins?avail():[],c=cap();h+=`<div class="c"><h2>4. اختار الفترة</h2>${st.t==null&&msg?`<div style="color:#c0392b;margin-bottom:8px">${esc(msg)}</div>`:''}${!st.wins?'<div class="m">جاري التحميل...</div>':w.length?`<div class="g">${w.map(x=>`<button class="${st.t===x.m?'on':''}" onclick="sel('t',${x.m})">${lab(x.m)} – ${lab(x.m+c.window_min)}</button>`).join('')}</div><p class="m">هتتكشف بالدور داخل الفترة اللي تختارها.</p>`:'<div class="m">مفيش فترات فاضية في اليوم ده، اختار يوم تاني</div>'}</div>`}
+  if(st.t!=null){h+=`<div class="c"><h2>5. بياناتك</h2><input id="n" placeholder="الاسم" value="${esc(st.n||'')}" oninput="st.n=this.value"><input id="p" type="tel" placeholder="رقم الموبايل" value="${esc(st.p||'')}" oninput="st.p=this.value">
   <button class="p" style="width:100%" onclick="send()">تأكيد الحجز</button><div style="color:#c0392b;margin-top:8px">${esc(msg)}</div></div>`}
   a.innerHTML=h}
 async function send(){
-  const m=st.t,t=pad(m/60|0)+':'+pad(m%60);msg='جاري الحجز...';R();
+  const m=st.t,t=pad(m/60|0)+':'+pad(m%60),c=cap();msg='جاري الحجز...';R();
   const r=await rpc('public_book',{p_branch:st.b,p_date:st.d,p_time:t,p_service:st.s,p_name:st.n||'',p_phone:st.p||''});
-  if(r==='ok'){const br=B.find(y=>y.id==st.b);st.done=`${br.name} · ${st.s} · ${DN[new Date(st.d+'T00:00').getDay()]} ${st.d} · ${lab(m)}`;R()}
-  else{msg=typeof r=='string'?r:'حصل خطأ، جرّب تاني';st.t=null;loadTaken()}
+  if(r==='ok'){const br=B.find(y=>y.id==st.b);st.done=`${br.name} · ${st.s} · ${DN[new Date(st.d+'T00:00').getDay()]} ${st.d} · ${lab(m)} – ${lab(m+c.window_min)}`;R()}
+  else{msg=typeof r=='string'?r:'حصل خطأ، جرّب تاني';st.t=null;loadWins()}
 }
 init();
 </script>
