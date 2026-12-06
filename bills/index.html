@@ -10,7 +10,8 @@ input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px
 input,select{width:100%;margin-bottom:8px}
 button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 .r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
-.i{padding:9px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.i{padding:9px 0;border-top:1px solid var(--bd)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}.big{font-size:22px;font-weight:700}
 .s{min-height:32px;padding:4px 10px;font-size:13px}
 </style></head><body><main id="a"></main>
@@ -42,7 +43,7 @@ async function init(){
 async function stk(){const r=await api('stock?select=*');if(!r)return;ST={};r.d.forEach(x=>{(ST[x.loc]=ST[x.loc]||{})[x.med_id]=x.qty})}
 async function loadInv(){
   const f=st.lb=='all'?'':'&branch_id=eq.'+st.lb;
-  const r=await api('invoices?select=*&date=eq.'+st.d+f+'&order=created_at.desc');if(!r)return;INV=r.d;R()}
+  const r=await api('invoices?select=*,invoice_lines(*)&date=eq.'+st.d+f+'&order=created_at.desc');if(!r)return;INV=r.d;R()}
 async function findPt(n,p){
   if(!p)return null;
   const r=await api('patients?select=id&phone=eq.'+p+'&name=eq.'+encodeURIComponent(n)+'&limit=1');
@@ -67,6 +68,16 @@ async function voidInv(id){
   const r=await api('rpc/void_invoice',{method:'POST',body:JSON.stringify({p_id:id,p_reason:why})});
   if(!r)return;if(r.d!=='ok')alert(r.ok?r.d:'حصل خطأ، جرّب تاني');else alert('تم الإلغاء ✓');
   await stk();loadInv()}
+async function ret(id,max){
+  const q=+prompt('كام قطعة رجعت؟ (الحد '+max+')');if(!(q>0))return;
+  const rs=prompt('الدواء سليم ويرجع للمخزون؟ اكتب 1 (يرجع) أو 0 (تالف)','1');if(rs===null)return;
+  const why=prompt('سبب المرتجع؟');if(why===null)return;
+  const r=await api('rpc/return_med',{method:'POST',body:JSON.stringify({p_line:id,p_qty:q,p_restock:rs.trim()!='0',p_reason:why})});
+  if(!r)return;
+  if(!String(r.d).startsWith('ok')){alert(r.ok?r.d:'حصل خطأ، جرّب تاني');return}
+  const c=+String(r.d).slice(3)||0;
+  alert(c>0?'تم المرتجع ✓ رجّع للمريض '+c+' ج':'تم المرتجع ✓ (مفيش فلوس ترجع، الفاتورة كان عليها متبقي)');
+  await stk();loadInv()}
 function R(){
   const a=$('a');
   if(!S){a.innerHTML=`<div class="c"><h2>🧾 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
@@ -75,18 +86,19 @@ function R(){
   const hd=`<div class="r" style="margin-bottom:12px"><b>🧾 ${esc(me.name)}</b><button class="s" style="flex:none" onclick="out()">خروج</button></div><div class="r" style="margin-bottom:12px">${tb('new','فاتورة جديدة')}${tb('list','الفواتير')}</div>`;
   const bo=sel=>L.map(b=>`<option value="${b.id}"${b.id==sel?' selected':''}>${esc(b.name)}</option>`).join('');
   if(st.tab=='list'){
-    const T=INV.reduce((a,i)=>a+ +i.total,0),P=INV.reduce((a,i)=>a+ +i.paid,0);
+    const T=INV.reduce((a,i)=>a+ +i.total,0),P=INV.reduce((a,i)=>a+ +i.paid,0),own=me.role=='owner';
     a.innerHTML=hd+`<div class="c"><div class="r">${L.length>1?`<select onchange="st.lb=this.value=='all'?'all':+this.value;loadInv()"><option value="all">كل الفروع</option>${bo(st.lb)}</select>`:''}<input type="date" value="${st.d}" onchange="st.d=this.value;loadInv()"></div>
     <div class="r"><div><div class="m">الإجمالي</div><div class="big">${fm(T)}</div></div><div><div class="m">المحصّل</div><div class="big ok">${fm(P)}</div></div><div><div class="m">المتبقي</div><div class="big ${T>P?'bad':''}">${fm(T-P)}</div></div></div></div>
-    <div class="c"><h2>الفواتير (${INV.length})</h2>${INV.map(i=>`<div class="i"><div>${esc(i.patient_name)}<div class="m">${esc((L.find(b=>b.id==i.branch_id)||{}).name||'')} · ${new Date(i.created_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}${+i.discount?' · خصم '+fm(i.discount):''}</div></div><div style="text-align:left">${fm(i.total)}${+i.total>+i.paid?`<div class="bad m">متبقي ${fm(i.total-i.paid)} <button class="s" onclick="pay('${i.id}')">دفعة</button></div>`:''}${me.role=='owner'?`<div style="margin-top:4px"><button class="s bad" onclick="voidInv('${i.id}')">إلغاء الفاتورة</button></div>`:''}</div></div>`).join('')||'<div class="m">لا توجد فواتير</div>'}</div>`;return}
+    <div class="c"><h2>الفواتير (${INV.length})</h2>${INV.map(i=>`<div class="i"><div class="row"><div>${esc(i.patient_name)}<div class="m">${esc((L.find(b=>b.id==i.branch_id)||{}).name||'')} · ${new Date(i.created_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}${+i.discount?' · خصم '+fm(i.discount):''}</div></div><div style="text-align:left">${fm(i.total)}${+i.total>+i.paid?`<div class="bad m">متبقي ${fm(i.total-i.paid)} <button class="s" onclick="pay('${i.id}')">دفعة</button></div>`:''}</div></div>
+    ${own?(i.invoice_lines||[]).filter(l=>l.kind=='med').map(l=>`<div class="m" style="margin-top:6px">${esc(l.name)} × ${l.qty} <button class="s" onclick="ret('${l.id}',${l.qty})">مرتجع</button></div>`).join('')+`<div style="margin-top:6px"><button class="s bad" onclick="voidInv('${i.id}')">إلغاء الفاتورة</button></div>`:''}</div>`).join('')||'<div class="m">لا توجد فواتير</div>'}</div>`;return}
   const sub=st.cart.reduce((x,c)=>x+c.price*c.qty,0),dc=Math.max(0,+st.dc||0),tot=Math.max(0,sub-dc);
   const ms=M.filter(m=>((ST[st.b]||{})[m.id]||0)>0);
   a.innerHTML=hd+`<div class="c"><h2>فاتورة جديدة</h2>${L.length>1?`<select onchange="keep();st.b=+this.value;st.cart=[];R()">${bo(st.b)}</select>`:''}
   <input id="pn" placeholder="اسم المريض" value="${esc(st.pn)}"><input id="pp" type="tel" placeholder="رقم الموبايل" value="${esc(st.pp)}">
   <div class="r"><select id="sv" style="flex:3">${SV.filter(s=>s.branch_id==st.b).map(s=>`<option value="${esc(s.name)}">${esc(s.name)} - ${s.price} ج</option>`).join('')}</select><input id="sq" type="number" value="1" min="1" style="flex:1"><button class="s" onclick="keep();addS()">+ خدمة</button></div>
   <div class="r"><select id="md" style="flex:3"><option value="">دواء...</option>${ms.map(m=>`<option value="${m.id}">${esc(m.name)} - ${m.price} ج (متاح ${ST[st.b][m.id]})</option>`).join('')}</select><input id="mq" type="number" value="1" min="1" style="flex:1"><button class="s" onclick="keep();addM()">+ دواء</button></div>
-  ${st.cart.map((c,i)=>`<div class="i"><span>${esc(c.name)} × ${c.qty}</span><span>${fm(c.price*c.qty)} <button class="s bad" onclick="keep();st.cart.splice(${i},1);R()">✕</button></span></div>`).join('')}
-  <div class="i"><b>الإجمالي</b><b>${fm(tot)}</b></div>
+  ${st.cart.map((c,i)=>`<div class="i row"><span>${esc(c.name)} × ${c.qty}</span><span>${fm(c.price*c.qty)} <button class="s bad" onclick="keep();st.cart.splice(${i},1);R()">✕</button></span></div>`).join('')}
+  <div class="i row"><b>الإجمالي</b><b>${fm(tot)}</b></div>
   <input id="dc" type="number" placeholder="خصم (اختياري)" value="${esc(st.dc)}"><input id="pd" type="number" placeholder="المدفوع (فاضي = دفع كامل)" value="${esc(st.pd)}">
   <button class="p" style="width:100%" onclick="save()">حفظ الفاتورة</button></div>`}
 if(S)init();else R();
