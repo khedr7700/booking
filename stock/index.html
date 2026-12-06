@@ -17,9 +17,11 @@ button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 <script>
 const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
 const USERS=[['manager@example.com','المدير'],['warehouse@example.com','المخزن'],['nob@example.com','سكرتيرة نوب طريف'],['abuqaramit@example.com','سكرتيرة أبو قراميط'],['kafrsaad@example.com','سكرتيرة الحجايزة وغزالة']];
+const KL={purchase:'توريد',transfer:'نقل',void:'إلغاء فاتورة',return:'مرتجع',return_loss:'مرتجع تالف'};
 const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,me=null,L=[],M=[],ST={},CO={};
+const fd=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let S=null,me=null,L=[],M=[],ST={},CO={},MV=[];
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
 async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
@@ -38,7 +40,7 @@ async function init(){
   me.adm=me.role!='secretary';
   const [b,md,sk]=await Promise.all([api('branches?select=*&order=id'),api('meds?select=*&order=name'),api('stock?select=*')]);
   if(!b||!md||!sk)return;L=b.d;M=md.d;ST={};sk.d.forEach(r=>{(ST[r.med_id]=ST[r.med_id]||{})[r.loc]=r.qty});
-  if(me.adm){const c=await api('med_costs?select=*');CO={};c.d.forEach(r=>CO[r.med_id]=r.cost)}
+  if(me.adm){const [c,mv]=await Promise.all([api('med_costs?select=*'),api('stock_moves?select=*&order=created_at.desc&limit=20')]);if(!c||!mv)return;CO={};c.d.forEach(r=>CO[r.med_id]=r.cost);MV=mv.d}
   R()}
 async function rpc(f,b){const r=await api('rpc/'+f,{method:'POST',body:JSON.stringify(b)});if(!r)return;if(r.d!=='ok')alert(r.ok?r.d:'حصل خطأ، جرّب تاني');await init()}
 async function newMed(){
@@ -49,21 +51,25 @@ async function newMed(){
   if(k>0)await rpc('stock_in',{p_med:id,p_qty:k,p_cost:c});
   else{await api('med_costs',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({med_id:id,cost:c})});await init()}}
 async function inb(id){const k=+prompt('كام قطعة وردت؟');if(!(k>0))return;const c=+prompt('سعر شراء القطعة؟',CO[id]||0);if(isNaN(c)||c<0)return;await rpc('stock_in',{p_med:id,p_qty:k,p_cost:c})}
-async function mv(id){await rpc('stock_move',{p_med:id,p_to:+val('t_'+id),p_qty:+val('q_'+id)})}
+async function mv(id){await rpc('stock_transfer',{p_med:id,p_from:+val('f_'+id),p_to:+val('t_'+id),p_qty:+val('q_'+id),p_note:null})}
 async function pr(id){const p=prompt('سعر البيع الجديد؟');if(p===null||p===''||isNaN(+p))return;await api('meds?id=eq.'+id,{method:'PATCH',body:JSON.stringify({price:+p})});init()}
+const lo=sel=>[[0,'المخزن']].concat(L.map(b=>[b.id,b.name])).map(([v,t])=>`<option value="${v}"${v==sel?' selected':''}>${esc(t)}</option>`).join('');
 function R(){
   const a=$('a');
-  if(!S){a.innerHTML=`<div class="c"><h2>📦 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;if(S==null&&0)0;return}
+  if(!S){a.innerHTML=`<div class="c"><h2>📦 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
   if(!me){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
   const hd=`<div class="r" style="margin-bottom:12px"><b>📦 ${esc(me.name)}</b><button class="s" style="flex:none" onclick="out()">خروج</button></div>`;
   if(!me.adm){
     const mine=M.filter(m=>me.branches.some(l=>q(m.id,l)>0));
     a.innerHTML=hd+`<div class="c"><h2>الأدوية المتاحة في فرعك</h2>${mine.map(m=>`<div class="i"><div>${esc(m.name)} <span class="m">· ${m.price} ج</span></div><div class="m">${me.branches.map(l=>esc(LN(l))+': '+q(m.id,l)).join(' · ')}</div></div>`).join('')||'<div class="m">لا توجد أدوية في فرعك</div>'}</div>`;return}
-  const bo=L.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+  const def=L.length?L[0].id:0;
   a.innerHTML=hd+`<div class="c"><h2>دواء جديد في المخزن</h2><input id="mn" placeholder="اسم الدواء"><div class="r"><input id="mc" type="number" placeholder="سعر الشراء"><input id="mp" type="number" placeholder="سعر البيع"></div><input id="mq" type="number" placeholder="الكمية"><button class="p" style="width:100%" onclick="newMed()">إضافة</button></div>
   <div class="c"><h2>الأدوية (${M.length})</h2>${M.map(m=>{const w=q(m.id,0);return `<div class="i"><div class="r" style="justify-content:space-between"><b>${esc(m.name)}</b><span class="m" style="text-align:left">شراء ${CO[m.id]??0} · بيع ${m.price}</span></div>
   <div class="m" style="margin:4px 0"><b class="${w<5?'bad':''}">المخزن: ${w}</b>${L.map(b=>' · '+esc(b.name)+': '+q(m.id,b.id)).join('')}</div>
   <div class="r"><button class="s" onclick="inb('${m.id}')">+ توريد</button><button class="s" onclick="pr('${m.id}')">تعديل السعر</button></div>
-  <div class="r" style="margin-top:6px"><select id="t_${m.id}" style="margin:0;flex:2">${bo}</select><input id="q_${m.id}" type="number" placeholder="الكمية" style="margin:0"><button class="s" onclick="mv('${m.id}')">توزيع</button></div></div>`}).join('')||'<div class="m">لا توجد أدوية</div>'}</div>`}
+  <div class="m" style="margin-top:8px">نقل (توزيع، إرجاع، أو بين فرعين):</div>
+  <div class="r"><select id="f_${m.id}" style="margin:0">${lo(0)}</select><span class="m" style="flex:none">←</span><select id="t_${m.id}" style="margin:0">${lo(def)}</select></div>
+  <div class="r" style="margin-top:6px"><input id="q_${m.id}" type="number" placeholder="الكمية" style="margin:0"><button class="s p" onclick="mv('${m.id}')">نقل</button></div></div>`}).join('')||'<div class="m">لا توجد أدوية</div>'}</div>
+  <div class="c"><h2>آخر الحركات</h2>${MV.map(x=>{const m=M.find(y=>y.id==x.med_id)||{};return `<div class="i r" style="justify-content:space-between"><div>${esc(m.name||'')} × ${x.qty}<div class="m">${esc(KL[x.kind]||x.kind)} · ${x.from_loc==null?'—':esc(LN(x.from_loc))} ← ${x.to_loc==null?'—':esc(LN(x.to_loc))}</div></div><span class="m" style="flex:none">${esc(fd(x.created_at))}</span></div>`}).join('')||'<div class="m">لا توجد حركات</div>'}</div>`}
 if(S)init();else R();
 </script></body></html>
