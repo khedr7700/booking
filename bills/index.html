@@ -61,6 +61,12 @@ async function save(){
   if(!r)return;if(r.d!=='ok')return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
   st.cart=[];st.pn=st.pp=st.dc=st.pd='';alert('تم حفظ الفاتورة ✓');await stk();await loadInv()}
 async function pay(id){const a=+prompt('المبلغ المدفوع؟');if(!(a>0))return;const r=await api('rpc/invoice_pay',{method:'POST',body:JSON.stringify({p_id:id,p_amt:a})});if(r&&r.d!=='ok')alert(r.d);loadInv()}
+async function voidInv(id){
+  if(!confirm('تلغي الفاتورة؟ الدواء هيرجع للمخزون والفاتورة هتتشال من الدخل.'))return;
+  const why=prompt('سبب الإلغاء؟');if(why===null)return;
+  const r=await api('rpc/void_invoice',{method:'POST',body:JSON.stringify({p_id:id,p_reason:why})});
+  if(!r)return;if(r.d!=='ok')alert(r.ok?r.d:'حصل خطأ، جرّب تاني');else alert('تم الإلغاء ✓');
+  await stk();loadInv()}
 function R(){
   const a=$('a');
   if(!S){a.innerHTML=`<div class="c"><h2>🧾 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
@@ -72,7 +78,7 @@ function R(){
     const T=INV.reduce((a,i)=>a+ +i.total,0),P=INV.reduce((a,i)=>a+ +i.paid,0);
     a.innerHTML=hd+`<div class="c"><div class="r">${L.length>1?`<select onchange="st.lb=this.value=='all'?'all':+this.value;loadInv()"><option value="all">كل الفروع</option>${bo(st.lb)}</select>`:''}<input type="date" value="${st.d}" onchange="st.d=this.value;loadInv()"></div>
     <div class="r"><div><div class="m">الإجمالي</div><div class="big">${fm(T)}</div></div><div><div class="m">المحصّل</div><div class="big ok">${fm(P)}</div></div><div><div class="m">المتبقي</div><div class="big ${T>P?'bad':''}">${fm(T-P)}</div></div></div></div>
-    <div class="c"><h2>الفواتير (${INV.length})</h2>${INV.map(i=>`<div class="i"><div>${esc(i.patient_name)}<div class="m">${esc((L.find(b=>b.id==i.branch_id)||{}).name||'')} · ${new Date(i.created_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}${+i.discount?' · خصم '+fm(i.discount):''}</div></div><div style="text-align:left">${fm(i.total)}${+i.total>+i.paid?`<div class="bad m">متبقي ${fm(i.total-i.paid)} <button class="s" onclick="pay('${i.id}')">دفعة</button></div>`:''}</div></div>`).join('')||'<div class="m">لا توجد فواتير</div>'}</div>`;return}
+    <div class="c"><h2>الفواتير (${INV.length})</h2>${INV.map(i=>`<div class="i"><div>${esc(i.patient_name)}<div class="m">${esc((L.find(b=>b.id==i.branch_id)||{}).name||'')} · ${new Date(i.created_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}${+i.discount?' · خصم '+fm(i.discount):''}</div></div><div style="text-align:left">${fm(i.total)}${+i.total>+i.paid?`<div class="bad m">متبقي ${fm(i.total-i.paid)} <button class="s" onclick="pay('${i.id}')">دفعة</button></div>`:''}${me.role=='owner'?`<div style="margin-top:4px"><button class="s bad" onclick="voidInv('${i.id}')">إلغاء الفاتورة</button></div>`:''}</div></div>`).join('')||'<div class="m">لا توجد فواتير</div>'}</div>`;return}
   const sub=st.cart.reduce((x,c)=>x+c.price*c.qty,0),dc=Math.max(0,+st.dc||0),tot=Math.max(0,sub-dc);
   const ms=M.filter(m=>((ST[st.b]||{})[m.id]||0)>0);
   a.innerHTML=hd+`<div class="c"><h2>فاتورة جديدة</h2>${L.length>1?`<select onchange="keep();st.b=+this.value;st.cart=[];R()">${bo(st.b)}</select>`:''}
