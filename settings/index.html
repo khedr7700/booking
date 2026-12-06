@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>إعدادات السيستم</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--ok:#1e8a4c;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--ok:#4cc27f;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:640px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:40px}
+input[type=text],input[type=number],input[type=password],select{width:100%;margin-bottom:6px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0 0 0 6px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+.r{display:flex;gap:8px;align-items:flex-end}.r>*{flex:1}
+.i{padding:10px 0;border-top:1px solid var(--bd)}
+.m{color:var(--mu);font-size:12px;display:block}.bad{color:var(--bad)}
+.s{min-height:36px;padding:4px 12px;font-size:13px;flex:none}
+label.k{display:flex;align-items:center;gap:4px;font-size:14px}
+</style></head><body><main id="a"></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],ORD=[6,0,1,2,3,4,5];
+const RN={nutrition:'تغذية',physio:'علاج طبيعي'};
+const hl=h=>(h%12||12)+(h>=12?' م':' ص');
+const ho=(sel,min)=>Array.from({length:24-min},(_,i)=>i+min).map(h=>`<option value="${h}"${h==sel?' selected':''}>${hl(h)}</option>`).join('');
+let S=null,me=null,L=[],b=null,H=[],SV=[],CP=[];
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,x){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function api(p,o={}){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
+  const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',Prefer:'return=minimal',...(o.headers||{})}});
+  if(r.status==401){out();return}
+  const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
+function out(){S=null;me=null;sv();R()}
+async function login(){if(await tok('password',{email:'manager@example.com',password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
+async function init(){
+  const m=await api('staff?select=*');if(!m)return;me=m.d&&m.d[0];
+  if(!me||me.role!='owner'){alert('الصفحة دي للمدير بس');return out()}
+  const r=await api('branches?select=*&order=id');if(!r)return;L=r.d;b=b||L[0].id;await load()}
+async function load(){
+  const [h,s,c]=await Promise.all([api('branch_hours?select=*&branch_id=eq.'+b),api('services?select=*&branch_id=eq.'+b+'&order=id'),api('branch_capacity?select=*&branch_id=eq.'+b)]);
+  if(!h||!s||!c)return;H=h.d;SV=s.d;CP=c.d;R()}
+const done=r=>{if(!r)return false;if(!r.ok){alert('حصل خطأ، جرّب تاني');return false}return true};
+async function saveName(){const n=val('bn');if(n.length<2)return;if(done(await api('branches?id=eq.'+b,{method:'PATCH',body:JSON.stringify({name:n})}))){alert('تم الحفظ ✓');init()}}
+async function saveHours(){
+  const up=[],del=[];
+  for(let d=0;d<7;d++){const en=$('en'+d).checked,o=+$('o'+d).value,c=+$('c'+d).value;
+    if(en){if(c<=o)return alert('ساعة القفل لازم تكون بعد الفتح: '+DN[d]);up.push({branch_id:b,dow:d,open_h:o,close_h:c})}else del.push(d)}
+  if(up.length&&!done(await api('branch_hours?on_conflict=branch_id,dow',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(up)})))return;
+  if(del.length&&!done(await api('branch_hours?branch_id=eq.'+b+'&dow=in.('+del.join(',')+')',{method:'DELETE'})))return;
+  alert('تم الحفظ ✓');load()}
+async function saveSv(id,pk){
+  const body={price:+val('sp'+id)};if(!(body.price>=0))return alert('السعر غير صحيح');
+  if(!pk){body.units=Math.max(1,+val('su'+id)||1);body.bookable=$('sb'+id).checked}
+  if(done(await api('services?id=eq.'+id,{method:'PATCH',body:JSON.stringify(body)})))alert('تم الحفظ ✓')}
+async function addSv(){
+  const n=val('nn'),p=+val('np'),t=val('nt'),rs=val('nr'),u=Math.max(1,+val('nu')||1);
+  if(n.length<2||!(p>=0)||val('np')==='')return alert('اكتب الاسم والسعر');
+  const pk=t=='package';
+  if(pk&&!/\d/.test(n))return alert('اكتب عدد الجلسات في الاسم، مثلاً: باكج 8 جلسات علاج طبيعي');
+  if(pk&&!n.startsWith('باكج'))return alert('اسم الباكج لازم يبدأ بكلمة: باكج');
+  if(!pk&&rs&&!CP.some(c=>c.resource==rs))return alert('ضيف سعة للنوع ده الأول في قسم السعة');
+  const r=await api('services',{method:'POST',body:JSON.stringify({branch_id:b,name:n,price:p,is_package:pk,resource:pk?null:(rs||null),units:pk?1:u,bookable:!pk&&!!rs})});
+  if(done(r)){alert('تمت الإضافة ✓');load()}}
+async function saveCp(rs){
+  const w=+val('cw'+rs),c=+val('cc'+rs);if(!(w>=15&&c>=1))return alert('الفترة 15 دقيقة على الأقل والسعة 1 على الأقل');
+  if(done(await api('branch_capacity?branch_id=eq.'+b+'&resource=eq.'+rs,{method:'PATCH',body:JSON.stringify({window_min:w,cap:c})})))alert('تم الحفظ ✓')}
+async function addCp(){
+  const rs=val('cr'),w=+val('cw_'),c=+val('cc_');if(!(w>=15&&c>=1))return alert('اكتب طول الفترة والسعة');
+  if(done(await api('branch_capacity?on_conflict=branch_id,resource',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({branch_id:b,resource:rs,window_min:w,cap:c})}))){alert('تم الحفظ ✓');load()}}
+function R(){
+  const a=$('a');
+  if(!S){a.innerHTML=`<div class="c"><h2>⚙️ دخول المدير</h2><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
+  if(!me||!SV){a.innerHTML='<div class="m">جاري التحميل...</div>';if(!me)init();return}
+  const br=L.find(x=>x.id==b)||{};
+  a.innerHTML=`<div class="r" style="align-items:center;margin-bottom:12px"><b>⚙️ إعدادات السيستم</b><button class="s" onclick="out()">خروج</button></div>
+  <div class="c"><select onchange="b=+this.value;load()">${L.map(x=>`<option value="${x.id}"${x.id==b?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+  <div class="r"><div><span class="m">اسم الفرع</span><input id="bn" type="text" value="${esc(br.name)}"></div><button class="s" onclick="saveName()">حفظ</button></div></div>
+  <div class="c"><h2>🕒 أيام وساعات الفرع</h2>${ORD.map(d=>{const x=H.find(y=>y.dow==d);return `<div class="i"><div class="r" style="align-items:center"><label class="k"><input type="checkbox" id="en${d}"${x?' checked':''}> ${DN[d]}</label><div><span class="m">من</span><select id="o${d}" style="margin:0">${ho(x?x.open_h:14,0)}</select></div><div><span class="m">إلى</span><select id="c${d}" style="margin:0">${ho(x?x.close_h:22,1)}</select></div></div></div>`}).join('')}
+  <button class="p" style="width:100%;margin-top:8px" onclick="saveHours()">حفظ المواعيد</button><span class="m" style="margin-top:6px">الساعات صحيحة فقط (من غير نص ساعة). اليوم غير المفعّل مقفول ومش بيظهر للعملاء.</span></div>
+  <div class="c"><h2>💰 الخدمات والأسعار</h2>${SV.map(s=>{const pk=s.is_package;return `<div class="i"><b>${esc(s.name)}</b> <span class="m" style="display:inline">${pk?'باكج':(RN[s.resource]||'')}</span>
+  <div class="r"><div><span class="m">السعر (ج)</span><input id="sp${s.id}" type="number" value="${s.price}" style="margin:0"></div>${pk?'':`<div><span class="m">الوحدات</span><input id="su${s.id}" type="number" value="${s.units}" style="margin:0"></div><label class="k"><input type="checkbox" id="sb${s.id}"${s.bookable?' checked':''}> للحجز</label>`}<button class="s" onclick="saveSv(${s.id},${pk})">حفظ</button></div></div>`}).join('')||'<div class="m">لا توجد خدمات</div>'}
+  <div class="i"><b>➕ إضافة خدمة أو باكج</b><input id="nn" type="text" placeholder="الاسم (الباكج لازم يبدأ بكلمة: باكج)" style="margin-top:6px"><div class="r"><input id="np" type="number" placeholder="السعر" style="margin:0"><input id="nu" type="number" placeholder="الوحدات" value="1" style="margin:0"></div>
+  <div class="r" style="margin-top:6px"><select id="nt" style="margin:0"><option value="service">خدمة</option><option value="package">باكج</option></select><select id="nr" style="margin:0"><option value="nutrition">تغذية</option><option value="physio">علاج طبيعي</option><option value="">من غير حجز</option></select></div>
+  <button class="p" style="width:100%;margin-top:8px" onclick="addSv()">إضافة</button><span class="m" style="margin-top:6px">السعر الجديد بيتطبق على الفواتير الجديدة فوراً، والفواتير القديمة والباكجات اللي اتباعت ما بتتغيرش.</span></div></div>
+  <div class="c"><h2>👥 السعة والفترات</h2>${CP.map(c=>`<div class="i"><b>${RN[c.resource]||esc(c.resource)}</b><div class="r"><div><span class="m">طول الفترة (دقيقة)</span><input id="cw${c.resource}" type="number" value="${c.window_min}" style="margin:0"></div><div><span class="m">عدد الوحدات في الفترة</span><input id="cc${c.resource}" type="number" value="${c.cap}" style="margin:0"></div><button class="s" onclick="saveCp('${c.resource}')">حفظ</button></div></div>`).join('')||'<div class="m">لا توجد فترات</div>'}
+  <div class="i"><b>➕ إضافة نوع</b><div class="r"><select id="cr" style="margin:0"><option value="nutrition">تغذية</option><option value="physio">علاج طبيعي</option></select><input id="cw_" type="number" placeholder="الفترة (دقيقة)" style="margin:0"><input id="cc_" type="number" placeholder="الوحدات" style="margin:0"></div><button class="p" style="width:100%;margin-top:8px" onclick="addCp()">إضافة</button></div>
+  <span class="m">مثال: فترة 90 دقيقة وسعة 5، والكشف = 2 وحدة والمتابعة = 1، فتحجز 5 متابعات أو كشف + 3 متابعات.</span></div>`}
+if(S)init();else R();
+</script></body></html>
