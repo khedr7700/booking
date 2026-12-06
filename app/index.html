@@ -30,11 +30,11 @@ async function init(){
   if(!r.ok)return out();const d=await r.json();me=d[0];if(!me)return out();R()}
 async function login(){if(await tok('password',{email:$('u').value,password:$('p').value}))init();else $('er').textContent='الرقم السري غير صحيح'}
 function out(){S=null;me=null;sv();R()}
-const T={ap:['/staff/','📅 المواعيد والمرضى','حجز وملفات المرضى'],bl:['/bills/','🧾 الفواتير','بيع خدمات وأدوية'],pk:['/packages/','🎟️ الباكجات','رصيد جلسات العلاج الطبيعي'],st:['/stock/','📦 المخزن والأدوية','الكميات والتوزيع'],ow:['/owner/','📊 صفحة المدير','الدخل والمصروفات والجرد']};
+const T={ap:['/staff/','📅 المواعيد والمرضى','حجز وملفات المرضى'],bl:['/bills/','🧾 الفواتير','بيع خدمات وأدوية'],pk:['/packages/','🎟️ الباكجات','رصيد جلسات العلاج الطبيعي'],st:['/stock/','📦 المخزن والأدوية','الكميات والتوزيع'],ow:['/owner/','📊 صفحة المدير','الدخل والمصروفات والجرد'],se:['/settings/','⚙️ إعدادات السيستم','المواعيد والأسعار والسعة']};
 function R(){
   const a=$('a');
   if(!S||!me){a.innerHTML=`<div class="c"><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" onclick="login()">دخول</button><div id="er" class="bad"></div></div>`;if(S&&!me)init();return}
-  const k={owner:['ap','bl','pk','st','ow'],warehouse:['st'],secretary:['ap','bl','pk','st']}[me.role]||[];
+  const k={owner:['ap','bl','pk','st','ow','se'],warehouse:['st'],secretary:['ap','bl','pk','st']}[me.role]||[];
   a.innerHTML=`<div class="who">${esc(me.name)}</div>${k.map(x=>`<a class="t" href="${T[x][0]}">${T[x][1]}<small>${T[x][2]}</small></a>`).join('')}<button onclick="out()" style="margin-top:8px">خروج</button><div class="m" style="text-align:center;margin-top:10px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
 if(S)init();else R();
 </script></body></html>
