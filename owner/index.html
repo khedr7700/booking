@@ -40,12 +40,14 @@ async function init(){
 async function load(){
   const [y,mo]=st.m.split('-').map(Number),s=st.m+'-01',e=(mo==12?(y+1)+'-01':y+'-'+pad(mo+1))+'-01';
   const f=st.b=='all'?'':'&branch_id=eq.'+st.b;
-  const [a,x,p,sk,md,co]=await Promise.all([
+  const [a,x,p,sk,md,co,lo]=await Promise.all([
     api('invoices?select=*,invoice_lines(*)&date=gte.'+s+'&date=lt.'+e+f),
     api('expenses?select=*&date=gte.'+s+'&date=lt.'+e+f+'&order=date.desc'),
     st.b=='all'?api('stock_moves?select=qty,unit_cost&kind=eq.purchase&created_at=gte.'+s+'&created_at=lt.'+e):Promise.resolve({d:[]}),
-    api('stock?select=*'),api('meds?select=*'),api('med_costs?select=*')]);
-  if(!a||!x||!p||!sk||!md||!co)return;D={inv:a.d,ex:x.d,pur:p.d,sk:sk.d,md:md.d,co:Object.fromEntries(co.d.map(r=>[r.med_id,+r.cost]))};R()}
+    api('stock?select=*'),api('meds?select=*'),api('med_costs?select=*'),
+    api('stock_moves?select=qty,unit_cost,kind,from_loc,to_loc&kind=in.(adjust_loss,adjust_gain,return_loss)&created_at=gte.'+s+'&created_at=lt.'+e)]);
+  if(!a||!x||!p||!sk||!md||!co||!lo)return;
+  D={inv:a.d,ex:x.d,pur:p.d,sk:sk.d,md:md.d,lo:lo.d,co:Object.fromEntries(co.d.map(r=>[r.med_id,+r.cost]))};R()}
 async function addEx(){
   const n=+val('ea');if(!(n>0))return alert('اكتب المبلغ');
   const r=await api('expenses',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({branch_id:val('eb')===''?null:+val('eb'),date:val('ed')||iso(nowC()),category:val('ec'),amount:n,note:val('en')||null})});
@@ -55,11 +57,12 @@ function R(){
   const a=$('a');
   if(!S){a.innerHTML=`<div class="c"><h2>📊 دخول المدير</h2><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
   if(!me||!D){a.innerHTML='<div class="m">جاري التحميل...</div>';if(!me)init();return}
-  let sr=0,md=0,sub=0,tot=0,paid=0,cogs=0;const mm={};
+  let sr=0,md=0,sub=0,tot=0,paid=0,cogs=0,lossT=0;const mm={};
   D.inv.forEach(i=>{sub+=+i.subtotal;tot+=+i.total;paid+=+i.paid;(i.invoice_lines||[]).forEach(l=>{const v=l.unit_price*l.qty;if(l.kind=='med'){md+=v;cogs+=l.unit_cost*l.qty;const z=mm[l.name]=mm[l.name]||{q:0,s:0,c:0};z.q+=l.qty;z.s+=v;z.c+=l.unit_cost*l.qty}else sr+=v})});
+  D.lo.forEach(m=>{const v=m.qty*(+m.unit_cost||0),g=m.kind=='adjust_gain',loc=g?m.to_loc:m.from_loc;if(st.b=='all'||loc==st.b)lossT+=g?-v:v});
   const cats={};D.ex.forEach(e=>cats[e.category]=(cats[e.category]||0)+ +e.amount);
   const exT=D.ex.reduce((x,e)=>x+ +e.amount,0),purT=D.pur.reduce((x,p)=>x+p.qty*(+p.unit_cost||0),0);
-  const profit=tot-cogs-exT,cash=paid-exT-purT;
+  const profit=tot-cogs-exT-lossT,cash=paid-exT-purT;
   const rows=D.sk.filter(r=>st.b=='all'||r.loc==st.b);
   const sC=rows.reduce((x,r)=>x+r.qty*(D.co[r.med_id]||0),0),sS=rows.reduce((x,r)=>x+r.qty*+(D.md.find(m=>m.id==r.med_id)||{price:0}).price,0);
   const ln=(t,v,c)=>`<div class="i"><span>${t}</span><b class="${c||''}">${fm(v)}</b></div>`;
@@ -67,10 +70,10 @@ function R(){
   a.innerHTML=`<div class="r" style="margin-bottom:12px"><b>📊 ${esc(me.name)}</b><button class="s" style="flex:none" onclick="out()">خروج</button></div>
   <div class="c"><div class="r"><input type="month" value="${st.m}" onchange="st.m=this.value;load()"><select onchange="st.b=this.value=='all'?'all':+this.value;load()"><option value="all"${st.b=='all'?' selected':''}>كل الفروع</option>${L.map(b=>`<option value="${b.id}"${b.id==st.b?' selected':''}>${esc(b.name)}</option>`).join('')}</select></div>
   <div class="m">عدد الفواتير: ${D.inv.length}</div></div>
-  <div class="c"><div class="m">صافي الربح التقديري</div><div class="big ${profit<0?'bad':'ok'}">${fm(profit)}</div><div class="m">إجمالي الفواتير − تكلفة الأدوية المباعة − المصروفات</div>
+  <div class="c"><div class="m">صافي الربح التقديري</div><div class="big ${profit<0?'bad':'ok'}">${fm(profit)}</div><div class="m">إجمالي الفواتير − تكلفة الأدوية المباعة − المصروفات − خسائر المخزون</div>
   <div class="m" style="margin-top:8px">صافي الكاش (المحصّل − المصروفات − مشتريات الأدوية)</div><div class="big ${cash<0?'bad':'ok'}">${fm(cash)}</div></div>
   <div class="c"><h2>الدخل</h2>${ln('خدمات',sr)}${ln('مبيعات أدوية',md)}${ln('خصومات',-(sub-tot),'bad')}${ln('إجمالي الفواتير',tot)}${ln('المحصّل',paid,'ok')}${ln('متبقي عند العملاء',tot-paid,tot>paid?'bad':'')}</div>
-  <div class="c"><h2>الخارج</h2>${Object.entries(cats).map(([k,v])=>ln(esc(k),v)).join('')}${st.b=='all'?ln('مشتريات أدوية (المخزن)',purT):''}${ln('إجمالي المصروفات',exT+purT,'bad')}${st.b!='all'?'<div class="m">مشتريات الأدوية بتتسجّل على المخزن، فبتظهر في "كل الفروع".</div>':''}</div>
+  <div class="c"><h2>الخارج</h2>${Object.entries(cats).map(([k,v])=>ln(esc(k),v)).join('')}${st.b=='all'?ln('مشتريات أدوية (المخزن)',purT):''}${ln('إجمالي المصروفات',exT+purT,'bad')}${ln('خسائر مخزون (جرد وتالف، غير نقدية)',lossT,lossT>0?'bad':'')}${st.b!='all'?'<div class="m">مشتريات الأدوية بتتسجّل على المخزن، فبتظهر في "كل الفروع".</div>':''}</div>
   <div class="c"><h2>الأدوية المباعة</h2>${Object.entries(mm).map(([n,z])=>`<div class="i"><div>${esc(n)} × ${z.q}<div class="m">شراء ${fm(z.c)} · بيع ${fm(z.s)}</div></div><b class="${z.s-z.c<0?'bad':'ok'}">${fm(z.s-z.c)}</b></div>`).join('')||'<div class="m">لم تُبع أدوية</div>'}${ln('ربح الأدوية',md-cogs,'ok')}</div>
   <div class="c"><h2>المخزون الحالي</h2>${ln('بسعر الشراء',sC)}${ln('بسعر البيع',sS)}${ln('ربح متوقع',sS-sC,'ok')}</div>
   <div class="c"><h2>تسجيل مصروف</h2><select id="eb"><option value="">عام (كل الفروع)</option>${bo}</select><div class="r"><input id="ed" type="date" value="${iso(nowC())}"><select id="ec">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div><input id="ea" type="number" placeholder="المبلغ"><input id="en" placeholder="ملاحظة (مثلاً: مرتب أحمد)"><button class="p" style="width:100%" onclick="addEx()">حفظ</button></div>
