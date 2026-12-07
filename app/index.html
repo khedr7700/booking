@@ -10,7 +10,9 @@ main{max-width:480px;margin:auto;padding:16px}
 input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:44px;width:100%;margin-bottom:8px}
 button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 a.t{display:block;padding:16px;margin-bottom:10px;background:var(--cd);border:1px solid var(--bd);border-right:5px solid var(--ac);border-radius:12px;color:var(--fg);text-decoration:none;font-size:17px}
+a.t.pv{border-right-color:var(--gr)}
 a.t small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
+.sec{color:var(--mu);font-size:13px;margin:14px 4px 6px}
 .m{color:var(--mu);font-size:13px}.bad{color:var(--bad)}
 </style></head><body><main>
 <div class="hd"><img src="/logo.png" alt="مركز وي كير" onerror="this.parentNode.innerHTML='<h1 style=&quot;text-align:center&quot;>🏥 مركز وي كير</h1>'"></div>
@@ -30,11 +32,20 @@ async function init(){
   if(!r.ok)return out();const d=await r.json();me=d[0];if(!me)return out();R()}
 async function login(){if(await tok('password',{email:$('u').value,password:$('p').value}))init();else $('er').textContent='الرقم السري غير صحيح'}
 function out(){S=null;me=null;sv();R()}
-const T={ap:['/staff/','📅 المواعيد والمرضى','حجز وملفات المرضى'],bl:['/bills/','🧾 الفواتير','بيع خدمات وأدوية'],pk:['/packages/','🎟️ الباكجات','رصيد جلسات العلاج الطبيعي'],st:['/stock/','📦 المخزن والأدوية','الكميات والتوزيع'],ow:['/owner/','📊 صفحة المدير','الدخل والمصروفات والجرد'],se:['/settings/','⚙️ إعدادات السيستم','المواعيد والأسعار والسعة']};
+const T={
+ ap:['/staff/','📅 المواعيد والمرضى','حجز وملفات المرضى'],
+ bl:['/bills/','🧾 الفواتير','بيع خدمات وأدوية، مرتجع وإلغاء'],
+ pk:['/packages/','🎟️ الباكجات','رصيد جلسات العلاج الطبيعي'],
+ st:['/stock/','📦 المخزن والأدوية','الكميات والنقل وتسوية الجرد'],
+ ow:['/owner/','📊 صفحة المدير','الدخل والمصروفات والجرد'],
+ se:['/settings/','⚙️ إعدادات السيستم','المواعيد والأسعار والسعة'],
+ tm:['/team/','👥 الموظفون والصلاحيات','الأرقام السرية وحد الخصم'],
+ pe:['/personal/','💳 حساباتي الشخصية','الدخل والمصروف الخاص بيك','pv']};
+const ROLE={owner:[['ap','bl','pk','st'],['ow','se','tm'],['pe']],warehouse:[['st']],secretary:[['ap','bl','pk','st']]};
 function R(){
   const a=$('a');
   if(!S||!me){a.innerHTML=`<div class="c"><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" onclick="login()">دخول</button><div id="er" class="bad"></div></div>`;if(S&&!me)init();return}
-  const k={owner:['ap','bl','pk','st','ow','se'],warehouse:['st'],secretary:['ap','bl','pk','st']}[me.role]||[];
-  a.innerHTML=`<div class="who">${esc(me.name)}</div>${k.map(x=>`<a class="t" href="${T[x][0]}">${T[x][1]}<small>${T[x][2]}</small></a>`).join('')}<button onclick="out()" style="margin-top:8px">خروج</button><div class="m" style="text-align:center;margin-top:10px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
+  const g=ROLE[me.role]||[],lab=['','إدارة المركز','خاص'];
+  a.innerHTML=`<div class="who">${esc(me.name)}</div>`+g.map((ks,i)=>(i?`<div class="sec">${lab[i]}</div>`:'')+ks.map(x=>`<a class="t ${T[x][3]||''}" href="${T[x][0]}">${T[x][1]}<small>${T[x][2]}</small></a>`).join('')).join('')+`<button onclick="out()" style="margin-top:8px">خروج</button><div class="m" style="text-align:center;margin-top:10px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
 if(S)init();else R();
 </script></body></html>
