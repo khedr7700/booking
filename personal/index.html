@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>مصاريفي</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px Tahoma,Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:44px}
+input,select{width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.g{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.g button{flex:none;padding:8px 12px}
+.g button.on{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+.i{padding:8px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.m{color:var(--mu);font-size:13px}.bad{color:var(--bad)}.big{font-size:26px;font-weight:700}
+.s{min-height:32px;padding:4px 10px;font-size:13px}
+.dh{margin-top:10px;padding-top:6px;font-weight:700;display:flex;justify-content:space-between}
+</style></head><body><main id="a"></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const CATS=[['🚌','مواصلات'],['☕','قهوة'],['🍽️','أكل'],['⛽','بنزين'],['📱','اتصالات وإنترنت'],['🛒','مشتريات'],['🎁','هدايا ومناسبات'],['📌','أخرى']];
+const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim(),pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fm=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج';
+let S=null,ok=false,rows=[],st={m:iso(nowC()).slice(0,7),cat:'مواصلات'};
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,x){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function api(p,o={}){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
+  const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+  if(r.status==401){out();return}
+  const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
+function out(){S=null;ok=false;rows=[];sv();R()}
+async function login(){if(await tok('password',{email:'manager@example.com',password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
+async function init(){
+  const m=await api('staff?select=role');if(!m)return;
+  if(!m.d.some(x=>x.role=='owner')){alert('الصفحة دي للمدير بس');return out()}
+  ok=true;await load()}
+async function load(){
+  const [y,mo]=st.m.split('-').map(Number),s=st.m+'-01',e=(mo==12?(y+1)+'-01':y+'-'+pad(mo+1))+'-01';
+  const r=await api('personal_expenses?select=*&date=gte.'+s+'&date=lt.'+e+'&order=date.desc,created_at.desc');
+  if(!r)return;if(!r.ok){alert('حصل خطأ، اتأكد إنك شغّلت كود SQL');return}rows=r.d;R()}
+async function add(){
+  const n=+val('amt');if(!(n>0))return alert('اكتب المبلغ');
+  const r=await api('personal_expenses',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({date:val('dt')||iso(nowC()),category:st.cat,amount:n,note:val('nt')||null})});
+  if(r&&!r.ok)return alert('حصل خطأ، جرّب تاني');
+  st.m=(val('dt')||iso(nowC())).slice(0,7);st.dt=null;await load();if($('amt'))$('amt').focus()}
+async function del(id){if(!confirm('تمسح المصروف ده؟'))return;await api('personal_expenses?id=eq.'+id,{method:'DELETE'});load()}
+function R(){
+  const a=$('a');
+  if(!S){a.innerHTML=`<div class="c"><h2>💳 مصاريفي</h2><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
+  if(!ok){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
+  const td=iso(nowC()),tot=rows.reduce((x,r)=>x+ +r.amount,0),today=rows.filter(r=>r.date==td).reduce((x,r)=>x+ +r.amount,0);
+  const days=new Set(rows.map(r=>r.date)).size,cats={},byDay={};
+  rows.forEach(r=>{cats[r.category]=(cats[r.category]||0)+ +r.amount;(byDay[r.date]=byDay[r.date]||[]).push(r)});
+  const em=c=>(CATS.find(x=>x[1]==c)||['•'])[0];
+  a.innerHTML=`<div class="r" style="margin-bottom:12px"><b>💳 مصاريفي الشخصية</b><button class="s" style="flex:none" onclick="out()">خروج</button></div>
+  <div class="c"><div class="g">${CATS.map(([e,n])=>`<button class="${st.cat==n?'on':''}" onclick="st.cat='${n}';R()">${e} ${n}</button>`).join('')}</div>
+  <div class="r"><input id="amt" type="number" inputmode="decimal" placeholder="المبلغ" style="margin:0"><input id="dt" type="date" value="${esc(st.dt||td)}" onchange="st.dt=this.value" style="margin:0"></div>
+  <input id="nt" placeholder="ملاحظة (اختياري)" style="margin-top:8px"><button class="p" style="width:100%" onclick="add()">حفظ — ${esc(st.cat)}</button></div>
+  <div class="c"><div class="r"><input type="month" value="${st.m}" onchange="st.m=this.value;load()" style="margin:0"></div>
+  <div class="r" style="margin-top:10px"><div><div class="m">النهارده</div><div class="big">${st.m==td.slice(0,7)?fm(today):'—'}</div></div><div><div class="m">إجمالي الشهر</div><div class="big">${fm(tot)}</div></div></div>
+  <div class="m" style="margin-top:6px">متوسط اليوم (من الأيام اللي سجّلت فيها): ${days?fm(tot/days):'—'}</div></div>
+  <div class="c"><h2>حسب النوع</h2>${Object.entries(cats).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<div class="i"><span>${em(k)} ${esc(k)}</span><b>${fm(v)}</b></div>`).join('')||'<div class="m">لا توجد مصاريف</div>'}</div>
+  <div class="c"><h2>التفاصيل</h2>${Object.entries(byDay).map(([d,l])=>`<div class="dh"><span>${DN[new Date(d+'T00:00').getDay()]} ${esc(d.slice(5))}</span><span>${fm(l.reduce((x,r)=>x+ +r.amount,0))}</span></div>`+l.map(r=>`<div class="i"><div>${em(r.category)} ${esc(r.category)}<div class="m">${esc(r.note||'')}</div></div><div>${fm(r.amount)} <button class="s bad" onclick="del('${r.id}')">✕</button></div></div>`).join('')).join('')||'<div class="m">لا توجد مصاريف</div>'}</div>`}
+if(S)init();else R();
+</script></body></html>
