@@ -17,7 +17,7 @@ button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 <script>
 const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
 const USERS=[['manager@example.com','المدير'],['warehouse@example.com','المخزن'],['nob@example.com','سكرتيرة نوب طريف'],['abuqaramit@example.com','سكرتيرة أبو قراميط'],['kafrsaad@example.com','سكرتيرة الحجايزة وغزالة']];
-const KL={purchase:'توريد',transfer:'نقل',void:'إلغاء فاتورة',return:'مرتجع',return_loss:'مرتجع تالف'};
+const KL={purchase:'توريد',transfer:'نقل',void:'إلغاء فاتورة',return:'مرتجع',return_loss:'مرتجع تالف',adjust_loss:'نقص جرد',adjust_gain:'زيادة جرد'};
 const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -52,6 +52,12 @@ async function newMed(){
   else{await api('med_costs',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({med_id:id,cost:c})});await init()}}
 async function inb(id){const k=+prompt('كام قطعة وردت؟');if(!(k>0))return;const c=+prompt('سعر شراء القطعة؟',CO[id]||0);if(isNaN(c)||c<0)return;await rpc('stock_in',{p_med:id,p_qty:k,p_cost:c})}
 async function mv(id){await rpc('stock_transfer',{p_med:id,p_from:+val('f_'+id),p_to:+val('t_'+id),p_qty:+val('q_'+id),p_note:null})}
+async function adj(id){
+  const l=+val('al_'+id),a=val('aq_'+id),why=val('ar_'+id);
+  if(a===''||+a<0)return alert('اكتب الكمية الفعلية');if(why.length<2)return alert('اكتب السبب');
+  const d=+a-q(id,l);if(d===0)return alert('مفيش فرق');
+  if(!confirm((d<0?'نقص ':'زيادة ')+Math.abs(d)+' قطعة في '+LN(l)+'. تسجّل؟'))return;
+  await rpc('stock_adjust',{p_med:id,p_loc:l,p_actual:+a,p_reason:why})}
 async function pr(id){const p=prompt('سعر البيع الجديد؟');if(p===null||p===''||isNaN(+p))return;await api('meds?id=eq.'+id,{method:'PATCH',body:JSON.stringify({price:+p})});init()}
 const lo=sel=>[[0,'المخزن']].concat(L.map(b=>[b.id,b.name])).map(([v,t])=>`<option value="${v}"${v==sel?' selected':''}>${esc(t)}</option>`).join('');
 function R(){
@@ -69,7 +75,10 @@ function R(){
   <div class="r"><button class="s" onclick="inb('${m.id}')">+ توريد</button><button class="s" onclick="pr('${m.id}')">تعديل السعر</button></div>
   <div class="m" style="margin-top:8px">نقل (توزيع، إرجاع، أو بين فرعين):</div>
   <div class="r"><select id="f_${m.id}" style="margin:0">${lo(0)}</select><span class="m" style="flex:none">←</span><select id="t_${m.id}" style="margin:0">${lo(def)}</select></div>
-  <div class="r" style="margin-top:6px"><input id="q_${m.id}" type="number" placeholder="الكمية" style="margin:0"><button class="s p" onclick="mv('${m.id}')">نقل</button></div></div>`}).join('')||'<div class="m">لا توجد أدوية</div>'}</div>
-  <div class="c"><h2>آخر الحركات</h2>${MV.map(x=>{const m=M.find(y=>y.id==x.med_id)||{};return `<div class="i r" style="justify-content:space-between"><div>${esc(m.name||'')} × ${x.qty}<div class="m">${esc(KL[x.kind]||x.kind)} · ${x.from_loc==null?'—':esc(LN(x.from_loc))} ← ${x.to_loc==null?'—':esc(LN(x.to_loc))}</div></div><span class="m" style="flex:none">${esc(fd(x.created_at))}</span></div>`}).join('')||'<div class="m">لا توجد حركات</div>'}</div>`}
+  <div class="r" style="margin-top:6px"><input id="q_${m.id}" type="number" placeholder="الكمية" style="margin:0"><button class="s p" onclick="mv('${m.id}')">نقل</button></div>
+  <div class="m" style="margin-top:8px">تسوية جرد (الكمية الفعلية اللي عدّيتها):</div>
+  <div class="r"><select id="al_${m.id}" style="margin:0">${lo(0)}</select><input id="aq_${m.id}" type="number" placeholder="الكمية الفعلية" style="margin:0"></div>
+  <div class="r" style="margin-top:6px"><input id="ar_${m.id}" placeholder="السبب (ضاع، اتلف، عدّ غلط...)" style="margin:0"><button class="s p" onclick="adj('${m.id}')">تسجيل الفرق</button></div></div>`}).join('')||'<div class="m">لا توجد أدوية</div>'}</div>
+  <div class="c"><h2>آخر الحركات</h2>${MV.map(x=>{const m=M.find(y=>y.id==x.med_id)||{};return `<div class="i r" style="justify-content:space-between"><div>${esc(m.name||'')} × ${x.qty}<div class="m">${esc(KL[x.kind]||x.kind)} · ${x.from_loc==null?'—':esc(LN(x.from_loc))} ← ${x.to_loc==null?'—':esc(LN(x.to_loc))}${x.note?' · '+esc(x.note):''}</div></div><span class="m" style="flex:none">${esc(fd(x.created_at))}</span></div>`}).join('')||'<div class="m">لا توجد حركات</div>'}</div>`}
 if(S)init();else R();
 </script></body></html>
