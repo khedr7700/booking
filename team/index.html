@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>الموظفون</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:640px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:40px}
+input[type=text],input[type=number],input[type=password]{width:100%}
+input[type=checkbox]{width:20px;height:20px;min-height:0}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.g{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0}
+label.k{display:flex;align-items:center;gap:6px}
+.m{color:var(--mu);font-size:13px}.bad{color:var(--bad)}
+.s{min-height:36px;padding:4px 12px;font-size:13px;flex:none}
+</style></head><body><main id="a"></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RL={owner:'المدير',warehouse:'أمين المخزن',secretary:'سكرتيرة'},OR={owner:0,warehouse:1,secretary:2};
+let S=null,ok=false,L=[],ST=[],PCT=10;
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,x){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function api(p,o={}){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
+  const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+  if(r.status==401){out();return}
+  const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
+function out(){S=null;ok=false;sv();R()}
+async function login(){if(await tok('password',{email:'manager@example.com',password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
+async function init(){
+  const [m,b,p]=await Promise.all([api('staff?select=*'),api('branches?select=*&order=id'),api('app_settings?select=*&key=eq.max_discount_pct')]);
+  if(!m||!b||!p)return;
+  if(!m.d.some(x=>x.role=='owner')){alert('الصفحة دي للمدير بس');return out()}
+  ST=m.d.sort((x,y)=>OR[x.role]-OR[y.role]);L=b.d;PCT=p.d[0]?+p.d[0].num:10;ok=true;R()}
+async function savePct(){
+  const v=+val('pct');if(!(v>=0&&v<=100)||val('pct')==='')return alert('اكتب نسبة من 0 لـ 100');
+  const r=await api('app_settings?key=eq.max_discount_pct',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({num:v})});
+  if(r&&r.ok){PCT=v;alert('تم الحفظ ✓')}else alert('حصل خطأ، جرّب تاني')}
+async function saveBr(id){
+  const b=[...document.querySelectorAll('[data-u="'+id+'"]:checked')].map(x=>+x.value);if(!b.length)return alert('اختار فرع واحد على الأقل');
+  const r=await api('staff?user_id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({branches:b})});
+  if(r&&r.ok)alert('تم الحفظ ✓');else alert('حصل خطأ، جرّب تاني')}
+async function savePw(id){
+  const p=val('pw'+id);if(p.length<8)return alert('الرقم السري 8 خانات على الأقل');
+  const r=await api('rpc/set_staff_password',{method:'POST',body:JSON.stringify({p_user:id,p_pass:p})});
+  if(!r)return;if(r.d!=='ok')return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
+  $('pw'+id).value='';alert('تم تغيير الرقم السري ✓ سلّمه للموظف')}
+function R(){
+  const a=$('a');
+  if(!S){a.innerHTML=`<div class="c"><h2>👥 دخول المدير</h2><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%;margin-top:8px" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
+  if(!ok){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
+  a.innerHTML=`<div class="r" style="margin-bottom:12px"><b>👥 الموظفون والصلاحيات</b><button class="s" onclick="out()">خروج</button></div>
+  <div class="c"><h2>🏷️ حد الخصم للسكرتيرات</h2><div class="r"><input id="pct" type="number" value="${PCT}"><span class="m" style="flex:none">% من إجمالي الفاتورة</span><button class="s p" onclick="savePct()">حفظ</button></div><div class="m" style="margin-top:6px">المدير مالوش حد. اكتب 0 لمنع الخصم تماماً.</div></div>`+
+  ST.map(s=>`<div class="c"><b>${esc(s.name)}</b> <span class="m">${RL[s.role]||''}</span>
+  ${s.role=='secretary'?`<div class="m" style="margin-top:8px">الفروع المسموحة:</div><div class="g">${L.map(b=>`<label class="k"><input type="checkbox" data-u="${s.user_id}" value="${b.id}"${s.branches.includes(b.id)?' checked':''}> ${esc(b.name)}</label>`).join('')}</div><button class="s" onclick="saveBr('${s.user_id}')">حفظ الفروع</button>`:''}
+  <div class="m" style="margin-top:10px">رقم سري جديد (8 خانات على الأقل):</div><div class="r"><input id="pw${s.user_id}" type="text" autocomplete="off"><button class="s p" onclick="savePw('${s.user_id}')">تغيير</button></div></div>`).join('')+
+  `<div class="m">تغيير الرقم السري بيسري على الدخول الجديد، والموظف اللي داخل بالفعل بيفضل داخل لحد ما يخرج أو الجلسة تنتهي.</div>`}
+if(S)init();else R();
+</script></body></html>
