@@ -37,11 +37,12 @@ const T={
  bl:['/bills/','🧾 الفواتير','بيع خدمات وأدوية، مرتجع وإلغاء'],
  pk:['/packages/','🎟️ الباكجات','رصيد جلسات العلاج الطبيعي'],
  st:['/stock/','📦 المخزن والأدوية','الكميات والنقل وتسوية الجرد'],
+ sm:['/summary/','📈 ملخص الشهر','الدخل والخرج والوفر وترتيب الفروع'],
  ow:['/owner/','📊 صفحة المدير','الدخل والمصروفات والجرد'],
  se:['/settings/','⚙️ إعدادات السيستم','المواعيد والأسعار والسعة'],
  tm:['/team/','👥 الموظفون والصلاحيات','الأرقام السرية وحد الخصم'],
  pe:['/personal/','💳 حساباتي الشخصية','الدخل والمصروف الخاص بيك','pv']};
-const ROLE={owner:[['ap','bl','pk','st'],['ow','se','tm'],['pe']],warehouse:[['st']],secretary:[['ap','bl','pk','st']]};
+const ROLE={owner:[['ap','bl','pk','st'],['sm','ow','se','tm'],['pe']],warehouse:[['st']],secretary:[['ap','bl','pk','st']]};
 function R(){
   const a=$('a');
   if(!S||!me){a.innerHTML=`<div class="c"><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" onclick="login()">دخول</button><div id="er" class="bad"></div></div>`;if(S&&!me)init();return}
