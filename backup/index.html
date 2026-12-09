@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>نسخة احتياطية</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--ok:#1e8a4c;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--ok:#4cc27f;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:44px}
+input{width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.i{padding:8px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.s{min-height:32px;padding:4px 10px;font-size:13px;flex:none}
+</style></head><body><main id="a"></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const TB=['branches','branch_hours','branch_capacity','services','staff','patients','patient_notes','appointments','invoices','invoice_lines','invoices_void','invoice_lines_void','invoice_returns','expenses','meds','med_costs','stock','stock_moves','patient_packages','package_sessions','personal_expenses','personal_income','app_settings'];
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim(),pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+let S=null,ok=false,B=null,busy=false,last='';
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+try{last=localStorage.getItem('lastbk')||''}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,x){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function fresh(){if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return false}return true}
+function out(){S=null;ok=false;B=null;sv();R()}
+async function login(){if(await tok('password',{email:'manager@example.com',password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
+async function init(){
+  if(!await fresh())return;
+  const r=await fetch(U+'/rest/v1/staff?select=role',{headers:{apikey:K,Authorization:'Bearer '+S.at}});
+  if(!r.ok)return out();const d=await r.json();
+  if(!d.some(x=>x.role=='owner')){alert('الصفحة دي للمدير بس');return out()}
+  ok=true;R()}
+async function all(t){
+  let o=[],f=0;
+  for(;;){
+    if(!await fresh())return null;
+    const r=await fetch(U+'/rest/v1/'+t+'?select=*&limit=1000&offset='+f,{headers:{apikey:K,Authorization:'Bearer '+S.at}});
+    if(r.status==401){out();return null}
+    if(!r.ok)return{err:r.status};
+    const d=await r.json();o=o.concat(d);if(d.length<1000)break;f+=1000}
+  return o}
+async function prep(){
+  if(busy)return;busy=true;B={};R();
+  for(const t of TB){const x=await all(t);if(x===null){busy=false;return}B[t]=x;R()}
+  busy=false;R()}
+function dl(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}
+function mark(){last=new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo'});try{localStorage.setItem('lastbk',last)}catch(e){}R()}
+function saveAll(){
+  const data={exported_at:new Date().toISOString(),tables:{}},errs={};
+  for(const t of TB){if(Array.isArray(B[t]))data.tables[t]=B[t];else errs[t]=B[t]&&B[t].err}
+  data.skipped=errs;
+  const name='wecare-backup-'+iso()+'.json',blob=new Blob([JSON.stringify(data)],{type:'application/json'}),f=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).then(mark).catch(e=>{if(e.name!='AbortError'){dl(blob,name);mark()}});
+  else{dl(blob,name);mark()}}
+function csv(t){
+  const rows=B[t];if(!Array.isArray(rows)||!rows.length)return alert('الجدول فاضي');
+  const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))],q=v=>{if(v==null)return '';v=typeof v=='object'?JSON.stringify(v):String(v);return '"'+v.replace(/"/g,'""')+'"'};
+  dl(new Blob(['\uFEFF'+cols.join(',')+'\n'+rows.map(r=>cols.map(c=>q(r[c])).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}),t+'-'+iso()+'.csv')}
+function R(){
+  const a=$('a');
+  if(!S){a.innerHTML=`<div class="c"><h2>💾 دخول المدير</h2><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
+  if(!ok){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
+  const done=B&&!busy,n=B?Object.keys(B).length:0;
+  a.innerHTML=`<div class="r" style="margin-bottom:12px"><b>💾 النسخة الاحتياطية</b><button class="s" onclick="out()">خروج</button></div>
+  <div class="c"><div class="m">آخر نسخة اتحفظت من الجهاز ده: ${last?esc(last):'لسه'}</div>
+  <button class="p" style="width:100%;margin-top:8px" onclick="prep()" ${busy?'disabled':''}>${busy?'جاري التجهيز... '+n+' من '+TB.length:'1) جهّز النسخة'}</button>
+  ${done?`<button class="p" style="width:100%;margin-top:8px" onclick="saveAll()">2) احفظ الملف (على الموبايل)</button><div class="m" style="margin-top:6px">اختار Save to Files، وانقله على iCloud أو Google Drive.</div>`:''}</div>
+  ${B?`<div class="c"><h2>الجداول</h2>${TB.filter(t=>t in B).map(t=>{const x=B[t],g=Array.isArray(x);return `<div class="i"><span>${esc(t)} <span class="m">${g?x.length+' صف':'غير موجود'}</span></span>${g&&x.length?`<button class="s" onclick="csv('${t}')">CSV</button>`:''}</div>`}).join('')}</div>`:''}`}
+if(S)init();else R();
+</script></body></html>
