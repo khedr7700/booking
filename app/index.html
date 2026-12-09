@@ -11,6 +11,7 @@ input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px
 button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 a.t{display:block;padding:16px;margin-bottom:10px;background:var(--cd);border:1px solid var(--bd);border-right:5px solid var(--ac);border-radius:12px;color:var(--fg);text-decoration:none;font-size:17px}
 a.t.pv{border-right-color:var(--gr)}
+a.t.warn{border-right-color:var(--bad);font-size:15px}
 a.t small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
 .sec{color:var(--mu);font-size:13px;margin:14px 4px 6px}
 .m{color:var(--mu);font-size:13px}.bad{color:var(--bad)}
@@ -19,34 +20,49 @@ a.t small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
 <div id="a"></div></main>
 <script>
 const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const LOW=5;
 const USERS=[['manager@example.com','المدير'],['warehouse@example.com','المخزن'],['nob@example.com','سكرتيرة نوب طريف'],['abuqaramit@example.com','سكرتيرة أبو قراميط'],['kafrsaad@example.com','سكرتيرة الحجايزة وغزالة']];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,me=null;
+const pad=n=>String(n).padStart(2,'0');
+let S=null,me=null,X={low:[],rem:null};
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
 async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+const g=async p=>{try{const r=await fetch(U+'/rest/v1/'+p,{headers:{apikey:K,Authorization:'Bearer '+S.at}});return r.ok?await r.json():[]}catch(e){return[]}};
 async function init(){
   if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt}))return out();
   const r=await fetch(U+'/rest/v1/staff?select=*',{headers:{apikey:K,Authorization:'Bearer '+S.at}});
-  if(!r.ok)return out();const d=await r.json();me=d[0];if(!me)return out();R()}
+  if(!r.ok)return out();const d=await r.json();me=d[0];if(!me)return out();R();extras()}
+async function extras(){
+  const t=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));t.setDate(t.getDate()+1);
+  const tm=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+  const [sk,md,br,rem]=await Promise.all([g('stock?select=*&qty=lt.'+LOW),g('meds?select=id,name'),g('branches?select=id,name'),me.role=='warehouse'?Promise.resolve(null):g('appointments?select=id&date=eq.'+tm+'&status=eq.'+encodeURIComponent('محجوز')+'&reminded=eq.false')]);
+  const mn=Object.fromEntries(md.map(m=>[m.id,m.name])),bn=Object.fromEntries(br.map(b=>[b.id,b.name]));
+  X.low=sk.filter(x=>mn[x.med_id]).map(x=>({n:mn[x.med_id],p:x.loc==0?'المخزن':(bn[x.loc]||''),q:x.qty})).sort((a,b)=>a.q-b.q);
+  X.rem=rem?rem.length:null;R()}
 async function login(){if(await tok('password',{email:$('u').value,password:$('p').value}))init();else $('er').textContent='الرقم السري غير صحيح'}
-function out(){S=null;me=null;sv();R()}
+function out(){S=null;me=null;X={low:[],rem:null};sv();R()}
 const T={
  ap:['/staff/','📅 المواعيد والمرضى','حجز وملفات المرضى'],
+ rm:['/remind/','🔔 تذكيرات الواتساب','مواعيد بكرة وإرسال الرسائل'],
  bl:['/bills/','🧾 الفواتير','بيع خدمات وأدوية، مرتجع وإلغاء'],
  pk:['/packages/','🎟️ الباكجات','رصيد جلسات العلاج الطبيعي'],
  st:['/stock/','📦 المخزن والأدوية','الكميات والنقل وتسوية الجرد'],
+ cl:['/closing/','🧮 إقفال اليوم','فواتير وكاش وحجوزات اليوم'],
  sm:['/summary/','📈 ملخص الشهر','الدخل والخرج والوفر وترتيب الفروع'],
  ow:['/owner/','📊 صفحة المدير','الدخل والمصروفات والجرد'],
  se:['/settings/','⚙️ إعدادات السيستم','المواعيد والأسعار والسعة'],
  tm:['/team/','👥 الموظفون والصلاحيات','الأرقام السرية وحد الخصم'],
+ bk:['/backup/','💾 نسخة احتياطية','تحميل كل البيانات على موبايلك'],
  pe:['/personal/','💳 حساباتي الشخصية','الدخل والمصروف الخاص بيك','pv']};
-const ROLE={owner:[['ap','bl','pk','st'],['sm','ow','se','tm'],['pe']],warehouse:[['st']],secretary:[['ap','bl','pk','st']]};
+const ROLE={owner:[['ap','rm','bl','pk','st','cl'],['sm','ow','se','tm','bk'],['pe']],warehouse:[['st']],secretary:[['ap','rm','bl','pk','st','cl']]};
 function R(){
   const a=$('a');
   if(!S||!me){a.innerHTML=`<div class="c"><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" onclick="login()">دخول</button><div id="er" class="bad"></div></div>`;if(S&&!me)init();return}
-  const g=ROLE[me.role]||[],lab=['','إدارة المركز','خاص'];
-  a.innerHTML=`<div class="who">${esc(me.name)}</div>`+g.map((ks,i)=>(i?`<div class="sec">${lab[i]}</div>`:'')+ks.map(x=>`<a class="t ${T[x][3]||''}" href="${T[x][0]}">${T[x][1]}<small>${T[x][2]}</small></a>`).join('')).join('')+`<button onclick="out()" style="margin-top:8px">خروج</button><div class="m" style="text-align:center;margin-top:10px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
+  const gr=ROLE[me.role]||[],lab=['','إدارة المركز','خاص'];
+  const sub=x=>x=='rm'&&X.rem>0?X.rem+' تذكير لسه ما اتبعتش لبكرة':T[x][2];
+  const warn=X.low.length?`<a class="t warn" href="${me.role=='secretary'?'/stock/':'/stock/'}">⚠️ أدوية قربت تخلص (${X.low.length})<small>${X.low.slice(0,6).map(x=>esc(x.n)+' — '+esc(x.p)+': '+x.q).join('<br>')}${X.low.length>6?'<br>+ '+(X.low.length-6)+' أخرى':''}</small></a>`:'';
+  a.innerHTML=`<div class="who">${esc(me.name)}</div>${warn}`+gr.map((ks,i)=>(i?`<div class="sec">${lab[i]}</div>`:'')+ks.map(x=>`<a class="t ${T[x][3]||''}" href="${T[x][0]}">${T[x][1]}<small>${sub(x)}</small></a>`).join('')).join('')+`<button onclick="out()" style="margin-top:8px">خروج</button><div class="m" style="text-align:center;margin-top:10px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
 if(S)init();else R();
 </script></body></html>
