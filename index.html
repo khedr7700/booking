@@ -20,6 +20,7 @@ button,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid 
 button.on,button.p{background:var(--ac);color:var(--act);border-color:var(--ac)}
 input{width:100%;margin-bottom:8px}
 .m{color:var(--mut);font-size:13px}
+a{color:var(--ac)}
 .ct{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--bd)}
 .ct:first-of-type{border-top:0}
 a.tel{background:var(--ac);color:var(--act);text-decoration:none;border-radius:8px;padding:10px 14px;font-size:15px;direction:ltr;white-space:nowrap}
@@ -36,6 +37,7 @@ a.tel{background:var(--ac);color:var(--act);text-decoration:none;border-radius:8
 <div class="ct"><div>الحجايزة (كفر سعد)<div class="m">جمعية تنمية المجتمع المحلي، خلف الوحدة الصحية بكفر سعد</div></div><a class="tel" href="tel:01152451896">0115-245-1896</a></div>
 <div class="ct"><div>غزالة<div class="m">جمعية تنمية المجتمع المحلي بغزالة، بجوار المدرسة الابتدائية</div></div><a class="tel" href="tel:01152451896">0115-245-1896</a></div>
 </div>
+<p class="m" style="text-align:center"><a href="/cancel/">عايز تلغي حجزك؟ اضغط هنا</a></p>
 </main>
 <script>
 const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
@@ -62,7 +64,7 @@ function avail(){
   return st.wins.map(w=>({m:+w.ws.slice(0,2)*60+ +w.ws.slice(3,5),left:w.cap-w.used})).filter(w=>w.left>=s.units&&!(st.d==td&&w.m+c.window_min<=nm))}
 const sel=(k,v)=>{st[k]=v;if(k=='b'){st.s=st.d=st.t=null}if(k=='s'){st.d=st.t=null}if(k=='d'){st.t=null;st.wins=null;loadWins()}msg='';R()};
 function R(){
-  if(st.done){a.innerHTML=`<div class="c"><h2>✅ تم تسجيل حجزك</h2><div>${esc(st.done)}</div><p class="m">هتتكشف بالدور داخل الفترة. لو عايز تلغي أو تغير الميعاد كلم الفرع.</p></div>`;return}
+  if(st.done){a.innerHTML=`<div class="c"><h2>✅ تم تسجيل حجزك</h2><div>${esc(st.done)}</div><p class="m">هتتكشف بالدور داخل الفترة. لو عايز تلغي حجزك <a href="/cancel/">اضغط هنا</a>، أو كلم الفرع.</p></div>`;return}
   let h=`<div class="c"><h2>1. اختار الفرع</h2><div class="g">${B.map(b=>`<button class="${st.b==b.id?'on':''}" onclick="sel('b',${b.id})">${esc(b.name)}</button>`).join('')}</div></div>`;
   if(st.b){h+=`<div class="c"><h2>2. اختار الخدمة</h2><div class="g">${SV.filter(s=>s.branch_id==st.b&&s.resource).map(s=>`<button class="${st.s==s.name?'on':''}" onclick="sel('s',this.dataset.n)" data-n="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div></div>`}
   if(st.s){h+=`<div class="c"><h2>3. اختار اليوم</h2><div class="g">${days(st.b).map(x=>`<button class="${st.d==x.iso?'on':''}" onclick="sel('d','${x.iso}')">${DN[x.d.getDay()]}<br><span class="m">${x.iso.slice(5)}</span></button>`).join('')}</div></div>`}
