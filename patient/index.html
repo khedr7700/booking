@@ -1,0 +1,142 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ملفات المرضى</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--gr:#5a9a2d;--ot:#fff;--mu:#6b7585;--ok:#1e8a4c;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--gr:#8cc760;--ot:#08242a;--mu:#98a2b3;--ok:#4cc27f;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:560px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2,summary{font-size:15px;margin:0;color:var(--ac);font-weight:700}
+details>summary{cursor:pointer;padding:2px 0}details[open]>summary{margin-bottom:10px}
+input,select,button,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:40px}
+input,select,textarea{width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.i{padding:8px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}.big{font-size:22px;font-weight:700}
+.s{min-height:34px;padding:4px 10px;font-size:13px;flex:none}
+.code{font-size:30px;font-weight:700;letter-spacing:2px;color:var(--ac);direction:ltr;text-align:center}
+#card{text-align:center;border:2px dashed var(--ac);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--cd)}
+#card img{width:70%;max-width:260px}
+.dots{letter-spacing:3px;color:var(--ac)}
+@media print{body *{visibility:hidden}#card,#card *{visibility:visible}#card{position:absolute;top:0;left:0;right:0;margin:0;background:#fff;color:#000;border:2px solid #0e7c86}.noprint{display:none}}
+</style></head><body><main id="a"></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const USERS=[['manager@example.com','المدير'],['nob@example.com','سكرتيرة نوب طريف'],['abuqaramit@example.com','سكرتيرة أبو قراميط'],['kafrsaad@example.com','سكرتيرة الحجايزة وغزالة']];
+const KINDS=['تشخيص','تحاليل وأشعة','روشتة','علاج طبيعي','خطة غذائية','ملاحظة'];
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim(),pad=n=>String(n).padStart(2,'0');
+const N=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const digits=s=>N(s||'').replace(/\D/g,'');
+const t12=t=>{const h=+t.slice(0,2);return (h%12||12)+':'+t.slice(3,5)+(h>=12?' م':' ص')};
+const wa=n=>{n=digits(n);if(!n)return '';if(n.startsWith('00'))return n.slice(2);if(n.startsWith('0'))return '20'+n.slice(1);return n.length==10?'20'+n:n};
+let S=null,me=null,L=[],st={pl:null,pf:null},tm;
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+const bn=id=>(L.find(b=>b.id==id)||{}).name||'';
+async function tok(g,x){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function api(p,o={}){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
+  const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+  if(r.status==401){out();return}
+  const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
+function out(){S=null;me=null;st={pl:null,pf:null};sv();R()}
+async function login(){if(await tok('password',{email:val('u'),password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
+async function init(){
+  const [m,b]=await Promise.all([api('staff?select=*'),api('branches?select=*&order=id')]);if(!m||!b)return;
+  me=m.d&&m.d[0];if(!me||me.role=='warehouse'){alert('غير مسموح');return out()}
+  L=b.d;const c=new URLSearchParams(location.search).get('code');
+  if(c)await openCode(c);else R()}
+async function openCode(c){
+  c=N(c).trim().toUpperCase();if(/^\d+$/.test(c))c='WC-'+c;
+  const r=await api('patients?select=id&code=eq.'+encodeURIComponent(c));if(!r)return;
+  if(r.d&&r.d[0])return openPt(r.d[0].id);alert('الكود ده مش موجود');R()}
+const plHtml=()=>(st.pl||[]).map(p=>`<div class="i"><div>${esc(p.name)} <span class="m" style="direction:ltr;display:inline-block">${esc(p.code||'')}</span><div class="m">${esc(p.phone||'')}${p.age?' · '+esc(p.age)+' سنة':''}</div></div><button class="s" onclick="openPt('${p.id}')">الملف</button></div>`).join('')||'<div class="m">لا يوجد مرضى</div>';
+async function search(q){
+  q=N(q).replace(/[(),*]/g,'').trim();const e=encodeURIComponent(q);
+  const r=await api('patients?select=id,name,phone,code,age&order=created_at.desc&limit=25'+(q?'&or=(name.ilike.*'+e+'*,phone.ilike.*'+e+'*,code.ilike.*'+e+'*)':''));
+  if(!r)return;st.pl=r.d;if($('pl'))$('pl').innerHTML=plHtml()}
+const dbs=q=>{clearTimeout(tm);tm=setTimeout(()=>search(q),350)};
+async function addPt(){
+  const n=val('pn'),p=digits(val('pp')),g=val('pa');if(n.length<2)return alert('اكتب الاسم');
+  const r=await api('patients',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name:n,phone:p||null,age:g?+g:null})});
+  if(!r||!r.ok)return alert('حصل خطأ، جرّب تاني');openPt(r.d[0].id)}
+async function openPt(id){
+  const r=await api('patients?select=*&id=eq.'+id);if(!r||!r.d[0])return;const p=r.d[0];
+  const ap='appointments?select=*&or=(patient_id.eq.'+id+(p.phone?',phone.eq.'+p.phone:'')+')&order=date.desc&limit=40';
+  const z=await Promise.all([api('patient_measures?select=*&patient_id=eq.'+id+'&order=date.asc,created_at.asc'),api('patient_exercises?select=*&patient_id=eq.'+id+'&order=created_at.asc'),api('patient_notes?select=*&patient_id=eq.'+id+'&order=created_at.desc'),api('patient_packages?select=*&patient_id=eq.'+id+'&order=created_at.desc'),api(ap),api('invoices?select=id,date,total,paid,branch_id&patient_id=eq.'+id+'&order=date.desc&limit=20')]);
+  if(z.some(x=>!x))return;if(z.some(x=>!x.ok)){alert('حصل خطأ، اتأكد إنك شغّلت كود SQL');return}
+  let ss=[];const k=z[3].d;
+  if(k.length){const s=await api('package_sessions?select=*&pkg_id=in.('+k.map(x=>x.id).join(',')+')&order=created_at.desc');if(s&&s.ok)ss=s.d}
+  st.pf={p,m:z[0].d,x:z[1].d,n:z[2].d,k,s:ss,v:z[4].d,iv:z[5].d};R()}
+async function act(pr){const r=await pr;if(!r)return false;if(!r.ok){alert('حصل خطأ، جرّب تاني');return false}return true}
+async function addM(){
+  const w=val('mw'),c=val('mc');if(!w&&!c)return alert('اكتب الوزن أو المحيط');
+  if(await act(api('patient_measures',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({patient_id:st.pf.p.id,date:val('md')||iso(nowC()),weight:w?+w:null,waist:c?+c:null,note:val('mn')||null})})))openPt(st.pf.p.id)}
+async function delM(id){if(confirm('تمسح القياس ده؟')&&await act(api('patient_measures?id=eq.'+id,{method:'DELETE'})))openPt(st.pf.p.id)}
+async function addE(){
+  const n=val('en');if(n.length<2)return alert('اكتب اسم التمرين');
+  if(await act(api('patient_exercises',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({patient_id:st.pf.p.id,name:n,dose:val('ed')||null,notes:val('eo')||null})})))openPt(st.pf.p.id)}
+async function togE(id,on){if(await act(api('patient_exercises?id=eq.'+id,{method:'PATCH',body:JSON.stringify({active:on})})))openPt(st.pf.p.id)}
+async function delE(id){if(confirm('تمسح التمرين؟')&&await act(api('patient_exercises?id=eq.'+id,{method:'DELETE'})))openPt(st.pf.p.id)}
+function sendE(){
+  const {p,x}=st.pf,a=x.filter(e=>e.active);if(!a.length)return alert('مفيش تمارين مفعّلة');
+  const n=wa(p.phone);if(!n)return alert('المريض ملوش رقم موبايل');
+  const m='أهلاً '+p.name+'، دي خطة تمارينك من مركز وي كير 💪\n'+a.map((e,i)=>(i+1)+'. '+e.name+(e.dose?' — '+e.dose:'')+(e.notes?' ('+e.notes+')':'')).join('\n')+'\nلو حسيت بألم زيادة وقّف وكلمنا 🌿';
+  window.open('https://wa.me/'+n+'?text='+encodeURIComponent(m),'_blank')}
+async function addN(){
+  const b=val('nb');if(!b)return alert('اكتب التفاصيل');
+  if(await act(api('patient_notes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({patient_id:st.pf.p.id,branch_id:me.branches.length==1?me.branches[0]:null,kind:val('nk'),body:b})})))openPt(st.pf.p.id)}
+async function saveInfo(){
+  const n=val('in');if(n.length<2)return alert('اكتب الاسم');const g=v=>val(v)?+val(v):null;
+  if(await act(api('patients?id=eq.'+st.pf.p.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:n,phone:digits(val('ip'))||null,age:g('ia'),height:g('ih'),goal_weight:g('ig')})})))openPt(st.pf.p.id)}
+function chart(d){
+  if(d.length<2)return '';const w=d.map(x=>+x.weight),mn=Math.min(...w),mx=Math.max(...w),rg=mx-mn||1,
+  pt=d.map((x,i)=>[24+i*(266/(d.length-1)),88-(+x.weight-mn)/rg*66]);
+  return `<svg viewBox="0 0 300 100" style="width:100%;direction:ltr"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pt.map(q=>q.join(',')).join(' ')}"/>${pt.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="var(--ac)"/>`).join('')}<text x="2" y="24" font-size="10" fill="var(--mu)">${mx}</text><text x="2" y="92" font-size="10" fill="var(--mu)">${mn}</text></svg>`}
+function fileHtml(){
+  const {p,m,x,n,k,s,v,iv}=st.pf,ws=m.filter(z=>z.weight!=null),f=ws[0],l=ws[ws.length-1],ch=f&&l?+l.weight-+f.weight:0;
+  const bmi=l&&p.height?+l.weight/Math.pow(p.height/100,2):null,bl=bmi==null?'':bmi<18.5?'نقص':bmi<25?'طبيعي':bmi<30?'زيادة':'سمنة';
+  const done=v.filter(a=>a.status=='تم'),ph=done.filter(a=>a.resource=='physio').length,nu=done.filter(a=>a.resource=='nutrition').length;
+  const sess=id=>s.filter(z=>z.pkg_id==id);
+  return `<button class="s noprint" onclick="st.pf=null;history.replaceState(null,'','/patient/');R()" style="margin-bottom:10px">← رجوع</button>
+  <div id="card"><img src="/logo.png" alt="مركز وي كير" onerror="this.style.display='none'"><div class="m">كارت المتابعة</div><div class="code">${esc(p.code||'')}</div><b style="font-size:18px">${esc(p.name)}</b><div class="m">${esc(p.phone||'')}</div><div class="m">اذكر الكود عند الحجز عشان نوصل لملفك بسرعة</div></div>
+  <div class="r noprint" style="margin-bottom:12px"><button class="p" onclick="window.print()">🖨️ طباعة الكارت</button></div>
+  <details class="c noprint" open><summary>⚖️ متابعة الوزن</summary>
+  ${l?`<div class="r"><div><div class="m">الحالي</div><div class="big">${l.weight} كجم</div></div><div><div class="m">التغيّر من البداية</div><div class="big ${ch<=0?'ok':'bad'}">${ch>0?'+':''}${ch.toFixed(1)}</div></div></div>
+  <div class="m">${p.goal_weight?'الهدف '+p.goal_weight+' كجم، المتبقي '+Math.abs(+l.weight-+p.goal_weight).toFixed(1)+' كجم':'اكتب الوزن المستهدف من "تعديل البيانات"'}${bmi?' · BMI تقديري '+bmi.toFixed(1)+' ('+bl+')':''}</div>${chart(ws)}`:'<div class="m">لسه ما اتسجّلش وزن</div>'}
+  <div class="r" style="margin-top:8px"><input id="mw" type="number" step="0.1" placeholder="الوزن كجم" style="margin:0"><input id="mc" type="number" step="0.5" placeholder="المحيط سم (اختياري)" style="margin:0"></div>
+  <div class="r" style="margin-top:6px"><input id="md" type="date" value="${iso(nowC())}" style="margin:0"><input id="mn" placeholder="ملاحظة" style="margin:0"></div>
+  <button class="p" style="width:100%;margin-top:8px" onclick="addM()">حفظ القياس</button>
+  ${[...m].reverse().map(z=>`<div class="i"><span>${esc(z.date)}${z.note?'<div class="m">'+esc(z.note)+'</div>':''}</span><span>${z.weight!=null?z.weight+' كجم':''}${z.waist!=null?' · محيط '+z.waist:''} <button class="s bad" onclick="delM('${z.id}')">✕</button></span></div>`).join('')}</details>
+  <details class="c noprint" open><summary>🎟️ الجلسات والباكجات</summary>
+  <div class="m">جلسات علاج طبيعي اتعملت: <b>${ph}</b> · زيارات تغذية: <b>${nu}</b> (من الحجوزات اللي حالتها "تم")</div>
+  ${k.map(z=>{const left=z.total-z.used;return `<div class="i" style="display:block"><div class="r" style="justify-content:space-between"><b>${esc(z.name)}</b><span class="${left?'ok':'bad'}">${left?'متبقي '+left+' من '+z.total:'خلص'}</span></div><div class="dots">${'●'.repeat(z.used)}${'○'.repeat(left)}</div><div class="m">${sess(z.id).map(q=>esc(new Date(q.created_at).toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short'}))).join(' · ')}</div></div>`}).join('')||'<div class="m">مفيش باكجات. التسجيل بيتم من صفحة الباكجات.</div>'}</details>
+  <details class="c noprint" open><summary>🏃 التمارين</summary>
+  ${x.map(e=>`<div class="i"><div style="${e.active?'':'opacity:.5'}"><b>${esc(e.name)}</b>${e.dose?' — '+esc(e.dose):''}${e.notes?'<div class="m">'+esc(e.notes)+'</div>':''}</div><div class="r" style="flex:none"><button class="s" onclick="togE('${e.id}',${!e.active})">${e.active?'إيقاف':'تفعيل'}</button><button class="s bad" onclick="delE('${e.id}')">✕</button></div></div>`).join('')||'<div class="m">مفيش تمارين</div>'}
+  <div class="r" style="margin-top:8px"><input id="en" placeholder="اسم التمرين" style="margin:0"><input id="ed" placeholder="الجرعة: 3×10" style="margin:0"></div>
+  <input id="eo" placeholder="ملاحظات (اختياري)" style="margin-top:6px">
+  <div class="r"><button class="p" onclick="addE()">إضافة تمرين</button><button onclick="sendE()">📲 ابعت الخطة واتساب</button></div></details>
+  <details class="c noprint"><summary>🧪 التحاليل والسجل الطبي</summary>
+  <select id="nk">${KINDS.map(q=>`<option>${q}</option>`).join('')}</select><textarea id="nb" rows="3" placeholder="التفاصيل (مثلاً: نتيجة تحليل السكر 110)"></textarea><button class="p" style="width:100%" onclick="addN()">حفظ</button>
+  ${n.map(z=>`<div class="i" style="display:block"><b>${esc(z.kind)}</b> <span class="m">${esc(z.created_at.slice(0,10))}${z.branch_id?' · '+esc(bn(z.branch_id)):''}</span><div style="white-space:pre-wrap">${esc(z.body)}</div></div>`).join('')||'<div class="m" style="margin-top:8px">لا يوجد سجل</div>'}</details>
+  <details class="c noprint"><summary>📅 الزيارات والفواتير</summary>
+  ${v.map(a=>`<div class="i"><span>${esc(a.date)} ${t12(a.time)} · ${esc(a.service)}</span><span class="m">${esc(bn(a.branch_id))} · ${esc(a.status)}</span></div>`).join('')||'<div class="m">لا توجد زيارات</div>'}
+  ${iv.length?'<h2 style="margin:12px 0 4px">الفواتير</h2>':''}${iv.map(z=>`<div class="i"><span>${esc(z.date)} · ${esc(bn(z.branch_id))}</span><span>${z.total} ج${+z.total>+z.paid?' <span class="bad">(متبقي '+(z.total-z.paid)+')</span>':''}</span></div>`).join('')}</details>
+  <details class="c noprint"><summary>✏️ تعديل البيانات</summary>
+  <input id="in" value="${esc(p.name)}" placeholder="الاسم"><input id="ip" type="tel" value="${esc(p.phone||'')}" placeholder="الموبايل">
+  <div class="r"><input id="ia" type="number" value="${esc(p.age||'')}" placeholder="السن" style="margin:0"><input id="ih" type="number" value="${esc(p.height||'')}" placeholder="الطول سم" style="margin:0"><input id="ig" type="number" value="${esc(p.goal_weight||'')}" placeholder="الوزن المستهدف" style="margin:0"></div>
+  <button class="p" style="width:100%;margin-top:8px" onclick="saveInfo()">حفظ</button></details>`}
+function R(){
+  const a=$('a');
+  if(!S){a.innerHTML=`<div class="c"><h2>🗂️ دخول</h2><select id="u" style="margin-top:8px">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
+  if(!me){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
+  const hd=`<div class="r noprint" style="margin-bottom:12px"><b>🗂️ ملفات المرضى</b><button class="s" onclick="out()">خروج</button></div>`;
+  if(st.pf){a.innerHTML=hd+fileHtml();return}
+  a.innerHTML=hd+`<div class="c"><h2>دوّر بالكود أو الاسم أو الموبايل</h2><input id="q" placeholder="WC-1001 أو 1001 أو اسم أو رقم" oninput="dbs(this.value)" onkeydown="if(event.key=='Enter'){clearTimeout(tm);openCode(this.value)}" style="margin-top:8px"><div id="pl">${plHtml()}</div></div>
+  <div class="c"><h2>مريض جديد</h2><input id="pn" placeholder="الاسم" style="margin-top:8px"><input id="pp" type="tel" placeholder="رقم الموبايل"><input id="pa" type="number" placeholder="السن"><button class="p" style="width:100%" onclick="addPt()">إنشاء ملف وكود</button></div>`;
+  if(!st.pl)search('')}
+if(S)init();else R();
+</script></body></html>
