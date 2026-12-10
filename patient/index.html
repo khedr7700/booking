@@ -14,6 +14,7 @@ button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 .i{padding:8px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px;align-items:center}
 .m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}.big{font-size:22px;font-weight:700}
 .s{min-height:34px;padding:4px 10px;font-size:13px;flex:none}
+button.s.bad{border-color:var(--bad)}
 .code{font-size:30px;font-weight:700;letter-spacing:2px;color:var(--ac);direction:ltr;text-align:center}
 #card{text-align:center;border:2px dashed var(--ac);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--cd)}
 #card img{width:70%;max-width:260px}
@@ -56,7 +57,7 @@ async function openCode(c){
 const plHtml=()=>(st.pl||[]).map(p=>`<div class="i"><div>${esc(p.name)} <span class="m" style="direction:ltr;display:inline-block">${esc(p.code||'')}</span><div class="m">${esc(p.phone||'')}${p.age?' · '+esc(p.age)+' سنة':''}</div></div><button class="s" onclick="openPt('${p.id}')">الملف</button></div>`).join('')||'<div class="m">لا يوجد مرضى</div>';
 async function search(q){
   q=N(q).replace(/[(),*]/g,'').trim();const e=encodeURIComponent(q);
-  const r=await api('patients?select=id,name,phone,code,age&order=created_at.desc&limit=25'+(q?'&or=(name.ilike.*'+e+'*,phone.ilike.*'+e+'*,code.ilike.*'+e+'*)':''));
+  const r=await api('patients?select=id,name,phone,code,age&archived=eq.false&order=created_at.desc&limit=25'+(q?'&or=(name.ilike.*'+e+'*,phone.ilike.*'+e+'*,code.ilike.*'+e+'*)':''));
   if(!r)return;st.pl=r.d;if($('pl'))$('pl').innerHTML=plHtml()}
 const dbs=q=>{clearTimeout(tm);tm=setTimeout(()=>search(q),350)};
 async function addPt(){
@@ -92,6 +93,15 @@ async function addN(){
 async function saveInfo(){
   const n=val('in');if(n.length<2)return alert('اكتب الاسم');const g=v=>val(v)?+val(v):null;
   if(await act(api('patients?id=eq.'+st.pf.p.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:n,phone:digits(val('ip'))||null,age:g('ia'),height:g('ih'),goal_weight:g('ig')})})))openPt(st.pf.p.id)}
+async function delPt(){
+  const p=st.pf.p;
+  if(!confirm('تحذف ملف "'+p.name+'" ('+p.code+')؟\nبيتمسح وزنه وتمارينه وسجله الطبي نهائياً.\nلو عنده فواتير بيتأرشف بس: بيختفي من البحث وفواتيره محفوظة.'))return;
+  const r=await api('rpc/delete_patient',{method:'POST',body:JSON.stringify({p_id:p.id})});if(!r)return;
+  if(r.d=='deleted')alert('تم حذف الملف ✓');
+  else if(r.d=='archived')alert('عنده فواتير فاتأرشف: اختفى من البحث وفواتيره محفوظة ✓');
+  else{alert(r.ok?r.d:'حصل خطأ، جرّب تاني');return}
+  st.pf=null;st.pl=null;history.replaceState(null,'','/patient/');R()}
+async function unarch(){if(await act(api('patients?id=eq.'+st.pf.p.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({archived:false})})))openPt(st.pf.p.id)}
 function chart(d){
   if(d.length<2)return '';const w=d.map(x=>+x.weight),mn=Math.min(...w),mx=Math.max(...w),rg=mx-mn||1,
   pt=d.map((x,i)=>[24+i*(266/(d.length-1)),88-(+x.weight-mn)/rg*66]);
@@ -102,6 +112,7 @@ function fileHtml(){
   const done=v.filter(a=>a.status=='تم'),ph=done.filter(a=>a.resource=='physio').length,nu=done.filter(a=>a.resource=='nutrition').length;
   const sess=id=>s.filter(z=>z.pkg_id==id);
   return `<button class="s noprint" onclick="st.pf=null;history.replaceState(null,'','/patient/');R()" style="margin-bottom:10px">← رجوع</button>
+  ${p.archived?`<div class="c noprint" style="border-color:var(--bad)"><b class="bad">الملف ده مؤرشف</b> <span class="m">(مش بيظهر في البحث)</span><div style="margin-top:8px"><button class="s p" onclick="unarch()">إرجاع الملف</button></div></div>`:''}
   <div id="card"><img src="/logo.png" alt="مركز وي كير" onerror="this.style.display='none'"><div class="m">كارت المتابعة</div><div class="code">${esc(p.code||'')}</div><b style="font-size:18px">${esc(p.name)}</b><div class="m">${esc(p.phone||'')}</div><div class="m">اذكر الكود عند الحجز عشان نوصل لملفك بسرعة</div></div>
   <div class="r noprint" style="margin-bottom:12px"><button class="p" onclick="window.print()">🖨️ طباعة الكارت</button></div>
   <details class="c noprint" open><summary>⚖️ متابعة الوزن</summary>
@@ -128,7 +139,8 @@ function fileHtml(){
   <details class="c noprint"><summary>✏️ تعديل البيانات</summary>
   <input id="in" value="${esc(p.name)}" placeholder="الاسم"><input id="ip" type="tel" value="${esc(p.phone||'')}" placeholder="الموبايل">
   <div class="r"><input id="ia" type="number" value="${esc(p.age||'')}" placeholder="السن" style="margin:0"><input id="ih" type="number" value="${esc(p.height||'')}" placeholder="الطول سم" style="margin:0"><input id="ig" type="number" value="${esc(p.goal_weight||'')}" placeholder="الوزن المستهدف" style="margin:0"></div>
-  <button class="p" style="width:100%;margin-top:8px" onclick="saveInfo()">حفظ</button></details>`}
+  <button class="p" style="width:100%;margin-top:8px" onclick="saveInfo()">حفظ</button></details>
+  ${me.role=='owner'?`<div class="c noprint" style="border-color:var(--bad)"><div class="m">حذف الملف للمدير بس. بيتمسح نهائي لو مفيش فواتير، وبيتأرشف لو فيه.</div><button class="s bad" style="margin-top:8px;width:100%" onclick="delPt()">🗑️ حذف ملف المريض</button></div>`:''}`}
 function R(){
   const a=$('a');
   if(!S){a.innerHTML=`<div class="c"><h2>🗂️ دخول</h2><select id="u" style="margin-top:8px">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
