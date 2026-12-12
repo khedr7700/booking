@@ -41,18 +41,23 @@ async function init(){
   L=me.role=='owner'?b.d:b.d.filter(x=>me.branches.includes(x.id));st.b=L.length>1?'all':L[0].id;await load()}
 const filt=()=>st.b=='all'?(me.role=='owner'?'':'&branch_id=in.('+me.branches.join(',')+')'):'&branch_id=eq.'+st.b;
 async function load(){
-  const ps=[api('invoices?select=*,invoice_lines(kind,name,qty,unit_price)&date=eq.'+st.d+filt()),api('appointments?select=status,source&date=eq.'+st.d+filt())];
+  const ps=[api('invoices?select=*,invoice_lines(kind,name,qty,unit_price)&date=eq.'+st.d+filt()),api('appointments?select=status,source&date=eq.'+st.d+filt()),api('invoice_payments?select=branch_id,amount,inv_date&paid_on=eq.'+st.d+filt())];
   if(me.role=='owner')ps.push(api('expenses?select=amount&date=eq.'+st.d+(st.b=='all'?'':'&branch_id=eq.'+st.b)));
-  const r=await Promise.all(ps);if(r.some(x=>!x))return;D={inv:r[0].d,ap:r[1].d,ex:r[2]?r[2].d:null};R()}
+  const r=await Promise.all(ps);if(r.some(x=>!x))return;
+  if(!r[2].ok){alert('شغّل كود SQL الأول (سجل المدفوعات)');return}
+  D={inv:r[0].d,ap:r[1].d,pay:r[2].d,ex:r[3]?r[3].d:null};R()}
 function calc(){
-  const c={n:D.inv.length,T:0,P:0,DS:0,svc:{},med:{},br:{},st:{'محجوز':0,'تم':0,'ملغي':0},so:{}};
-  D.inv.forEach(i=>{c.T+=+i.total;c.P+=+i.paid;c.DS+=+i.discount;const b=c.br[i.branch_id]=c.br[i.branch_id]||{T:0,P:0};b.T+=+i.total;b.P+=+i.paid;
+  const c={n:D.inv.length,T:0,DS:0,REM:0,P:D.pay.reduce((x,p)=>x+ +p.amount,0),DP:D.pay.filter(p=>p.inv_date&&p.inv_date<st.d).reduce((x,p)=>x+ +p.amount,0),svc:{},med:{},br:{},st:{'محجوز':0,'تم':0,'ملغي':0},so:{}};
+  D.pay.forEach(p=>{const b=c.br[p.branch_id]=c.br[p.branch_id]||{T:0,P:0};b.P+=+p.amount});
+  D.inv.forEach(i=>{c.T+=+i.total;c.DS+=+i.discount;c.REM+=+i.total-+i.paid;const b=c.br[i.branch_id]=c.br[i.branch_id]||{T:0,P:0};b.T+=+i.total;
     (i.invoice_lines||[]).forEach(l=>{const o=l.kind=='med'?c.med:c.svc,z=o[l.name]=o[l.name]||{q:0,s:0};z.q+=l.qty;z.s+=l.qty*l.unit_price})});
   D.ap.forEach(a=>{c.st[a.status]=(c.st[a.status]||0)+1;c.so[a.source]=(c.so[a.source]||0)+1});
   c.ex=D.ex?D.ex.reduce((x,e)=>x+ +e.amount,0):null;return c}
 function txt(c){
   const w=st.b=='all'?(L.length>1?'كل الفروع':bn(L[0].id)):bn(st.b);
-  const l=['🧮 إقفال '+st.d+' — '+w,'الفواتير: '+c.n,'الإجمالي: '+fm(c.T),'الخصومات: '+fm(c.DS),'المحصّل: '+fm(c.P),'المتبقي عند العملاء: '+fm(c.T-c.P)];
+  const l=['🧮 إقفال '+st.d+' — '+w,'الفواتير: '+c.n,'إجمالي الفواتير: '+fm(c.T),'الخصومات: '+fm(c.DS),'المحصّل الفعلي: '+fm(c.P)];
+  if(c.DP)l.push('منه تسديد ديون قديمة: '+fm(c.DP));
+  l.push('متبقي من فواتير اليوم: '+fm(c.REM));
   if(c.ex!=null)l.push('المصروفات: '+fm(c.ex),'صافي الكاش: '+fm(c.P-c.ex));
   l.push('الحجوزات: تم '+c.st['تم']+' · لسه '+c.st['محجوز']+' · ملغي '+c.st['ملغي']);
   const it=[...Object.entries(c.svc),...Object.entries(c.med)];if(it.length)l.push('البنود: '+it.map(([n,z])=>n+' ×'+z.q).join('، '));
@@ -64,18 +69,18 @@ function R(){
   if(!S){a.innerHTML=`<div class="c"><h2>🧮 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
   if(!me||!D){a.innerHTML='<div class="m">جاري التحميل...</div>';if(!me)init();return}
   const c=calc(),own=me.role=='owner';
-  const ln=(t,v,k)=>`<div class="i"><span>${t}</span><b class="${k||''}">${fm(v)}</b></div>`;
+  const ln=(t,v,k)=>`<div class="i"><span>${t}</span><b class="${k||''}">${v}</b></div>`;
   const list=o=>Object.entries(o).sort((x,y)=>y[1].s-x[1].s).map(([n,z])=>`<div class="i"><span>${esc(n)} × ${z.q}</span><b>${fm(z.s)}</b></div>`).join('')||'<div class="m">—</div>';
   a.innerHTML=`<div class="r" style="margin-bottom:12px"><b>🧮 إقفال اليوم</b><button class="s" onclick="out()">خروج</button></div>
   <div class="c"><div class="r"><input type="date" value="${st.d}" onchange="st.d=this.value;D=null;R();load()" style="margin:0">${L.length>1?`<select onchange="st.b=this.value=='all'?'all':+this.value;D=null;R();load()" style="margin:0"><option value="all">كل الفروع</option>${L.map(b=>`<option value="${b.id}"${b.id==st.b?' selected':''}>${esc(b.name)}</option>`).join('')}</select>`:''}</div></div>
-  <div class="c"><div class="m">المحصّل (اللي المفروض يبقى معاك)</div><div class="big ok">${fm(c.P)}</div>
-  ${ln('عدد الفواتير',c.n).replace(/ ج</,'<')}${ln('إجمالي الفواتير',c.T)}${ln('الخصومات',c.DS)}${ln('متبقي عند العملاء',c.T-c.P,c.T>c.P?'bad':'')}
-  ${own&&c.ex!=null?ln('مصروفات اليوم',c.ex,'bad')+ln('صافي الكاش',c.P-c.ex,c.P-c.ex<0?'bad':'ok'):''}</div>
-  ${st.b=='all'&&Object.keys(c.br).length>1?`<div class="c"><h2>حسب الفرع</h2>${Object.entries(c.br).map(([id,b])=>`<div class="i"><span>${esc(bn(id))}</span><span><b>${fm(b.P)}</b> <span class="m">من ${fm(b.T)}</span></span></div>`).join('')}</div>`:''}
-  <div class="c"><h2>الحجوزات</h2><div class="i"><span>تم</span><b>${c.st['تم']}</b></div><div class="i"><span>لسه محجوز</span><b>${c.st['محجوز']}</b></div><div class="i"><span>ملغي</span><b>${c.st['ملغي']}</b></div>
+  <div class="c"><div class="m">المحصّل الفعلي (اللي المفروض يبقى في الدرج)</div><div class="big ok">${fm(c.P)}</div>
+  ${ln('عدد فواتير اليوم',c.n)}${ln('إجمالي فواتير اليوم',fm(c.T))}${ln('الخصومات',fm(c.DS))}${c.DP?ln('منه تسديد ديون قديمة',fm(c.DP)):''}${ln('متبقي من فواتير اليوم',fm(c.REM),c.REM>0?'bad':'')}
+  ${own&&c.ex!=null?ln('مصروفات اليوم',fm(c.ex),'bad')+ln('صافي الكاش',fm(c.P-c.ex),c.P-c.ex<0?'bad':'ok'):''}</div>
+  ${st.b=='all'&&Object.keys(c.br).length>1?`<div class="c"><h2>حسب الفرع</h2>${Object.entries(c.br).map(([id,b])=>`<div class="i"><span>${esc(bn(id))}</span><span><b>${fm(b.P)}</b> <span class="m">محصّل · فواتير ${fm(b.T)}</span></span></div>`).join('')}</div>`:''}
+  <div class="c"><h2>الحجوزات</h2>${ln('تم',c.st['تم'])}${ln('لسه محجوز',c.st['محجوز'])}${ln('ملغي',c.st['ملغي'])}
   <div class="m" style="margin-top:6px">${Object.entries(c.so).map(([k,v])=>esc(k)+' '+v).join(' · ')||'—'}</div></div>
   <div class="c"><h2>الخدمات</h2>${list(c.svc)}</div><div class="c"><h2>الأدوية</h2>${list(c.med)}</div>
   <div class="r"><button class="p" onclick="waT()">إرسال واتساب</button><button onclick="copyT()">نسخ</button></div>
-  <div class="m" style="margin:10px 4px">الدفعات اللي بتتسجل بعد يوم الفاتورة بتتحسب في يوم الفاتورة، مش في يوم الدفع.</div>`}
+  <div class="m" style="margin:10px 4px">المحصّل بيتحسب بيوم الدفع الفعلي، فالدين القديم اللي اتسدّد النهارده بيظهر النهارده.</div>`}
 if(S)init();else R();
 </script></body></html>
