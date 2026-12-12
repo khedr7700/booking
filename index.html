@@ -1,84 +1,91 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مركز وي كير - احجز موعدك</title>
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="وي كير"><link rel="apple-touch-icon" href="/logo.png"><title>مركز وي كير</title>
 <style>
-:root{--bg:#f2f8f8;--fg:#1c2330;--card:#fff;--bd:#d6e4e6;--ac:#0e7c86;--gr:#5a9a2d;--act:#fff;--mut:#6b7585}
-@media (prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--card:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--gr:#8cc760;--act:#08242a;--mut:#98a2b3}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:Tahoma,Arial,sans-serif;font-size:16px}
-main{max-width:480px;margin:auto;padding:14px}
-.hd{background:#fff;border-radius:14px;overflow:hidden;aspect-ratio:1672/520;margin-bottom:6px}
-.hd img{width:100%;display:block}
-.sup{text-align:center;color:var(--gr);font-size:14px;margin:0 0 14px;font-weight:700}
-.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
-h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
-.g{display:flex;flex-wrap:wrap;gap:8px}
-button,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;min-height:44px}
-button.on,button.p{background:var(--ac);color:var(--act);border-color:var(--ac)}
-input{width:100%;margin-bottom:8px}
-.m{color:var(--mut);font-size:13px}
-a{color:var(--ac)}
-.ct{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--bd)}
-.ct:first-of-type{border-top:0}
-a.tel{background:var(--ac);color:var(--act);text-decoration:none;border-radius:8px;padding:10px 14px;font-size:15px;direction:ltr;white-space:nowrap}
-</style>
-</head>
-<body>
-<main>
-<div class="hd"><img src="/logo.png" alt="مركز وي كير" onerror="var p=this.parentNode;p.style.aspectRatio='auto';p.innerHTML='<h1 style=&quot;text-align:center&quot;>🏥 مركز وي كير</h1>'"></div>
-<p class="sup">تحت إشراف الدكتور أحمد السيد خضر</p>
-<div id="a" class="m">جاري التحميل...</div>
-<div class="c"><h2>للتواصل مع الفروع</h2>
-<div class="ct"><div>أبو قراميط<div class="m">بجوار المدرسة الابتدائية</div></div><a class="tel" href="tel:01556995454">0155-699-5454</a></div>
-<div class="ct"><div>نوب طريف<div class="m">بجوار مسجد الأمير طريف</div></div><a class="tel" href="tel:01016852077">0101-685-2077</a></div>
-<div class="ct"><div>الحجايزة (كفر سعد)<div class="m">جمعية تنمية المجتمع المحلي، خلف الوحدة الصحية بكفر سعد</div></div><a class="tel" href="tel:01152451896">0115-245-1896</a></div>
-<div class="ct"><div>غزالة<div class="m">جمعية تنمية المجتمع المحلي بغزالة، بجوار المدرسة الابتدائية</div></div><a class="tel" href="tel:01152451896">0115-245-1896</a></div>
-</div>
-<p class="m" style="text-align:center"><a href="/cancel/">عايز تلغي حجزك؟ اضغط هنا</a></p>
-</main>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--gr:#5a9a2d;--ot:#fff;--mu:#6b7585;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--gr:#8cc760;--ot:#08242a;--mu:#98a2b3;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px Tahoma,Arial,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+.hd{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:10px}.hd img{width:100%;display:block}
+.who{text-align:center;color:var(--gr);font-weight:700;margin:6px 0 12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:44px;width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+a.t{display:flex;flex-direction:column;gap:2px;padding:14px 12px;background:var(--cd);border:1px solid var(--bd);border-top:4px solid var(--ac);border-radius:12px;color:var(--fg);text-decoration:none;min-height:92px}
+a.t.pv{border-top-color:var(--gr)}
+a.t .ic{font-size:26px;line-height:1.1}
+a.t b{font-size:15px}
+a.t small{color:var(--mu);font-size:12px}
+a.t small.hot{color:var(--bad);font-weight:700}
+.sec{color:var(--mu);font-size:13px;margin:16px 4px 8px}
+.today{display:flex;justify-content:space-around;text-align:center;gap:8px}
+.today b{display:block;font-size:22px;color:var(--ac)}
+.today span{color:var(--mu);font-size:12px}
+a.warn{display:block;padding:12px;margin-bottom:12px;background:var(--cd);border:1px solid var(--bad);border-right:5px solid var(--bad);border-radius:12px;color:var(--fg);text-decoration:none;font-size:14px}
+a.warn small{display:block;color:var(--mu);font-size:12px;margin-top:4px}
+.m{color:var(--mu);font-size:13px}.bad{color:var(--bad)}
+</style></head><body><main>
+<div class="hd"><img src="/logo.png" alt="مركز وي كير" onerror="this.parentNode.innerHTML='<h1 style=&quot;text-align:center&quot;>🏥 مركز وي كير</h1>'"></div>
+<div id="a"></div></main>
 <script>
 const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
-const H={apikey:K,'Content-Type':'application/json'};
-const get=p=>fetch(U+'/rest/v1/'+p,{headers:H}).then(r=>r.json());
-const rpc=(f,b)=>fetch(U+'/rest/v1/rpc/'+f,{method:'POST',headers:H,body:JSON.stringify(b)}).then(r=>r.json());
-const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOW=5;
+const USERS=[['manager@example.com','المدير'],['warehouse@example.com','المخزن'],['nob@example.com','سكرتيرة نوب طريف'],['abuqaramit@example.com','سكرتيرة أبو قراميط'],['kafrsaad@example.com','سكرتيرة الحجايزة وغزالة']];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
-const lab=m=>{const h=m/60|0;return (h%12||12)+':'+pad(m%60)+' '+(h>=12?'م':'ص')};
-let B=[],HR=[],SV=[],CP=[],st={},msg='';
+const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fm=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:0})+' ج';
+let S=null,me=null,X={low:[],rem:null,today:null};
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+const g=async p=>{try{const r=await fetch(U+'/rest/v1/'+p,{headers:{apikey:K,Authorization:'Bearer '+S.at}});return r.ok?await r.json():[]}catch(e){return[]}};
 async function init(){
-  try{[B,HR,SV,CP]=await Promise.all([get('branches?select=*&order=id'),get('branch_hours?select=*'),get('services?select=*&bookable=eq.true'),get('branch_capacity?select=*')]);
-  if(!Array.isArray(B)||!Array.isArray(CP))throw 0}catch(e){a.textContent='حصل خطأ في التحميل، جرّب تاني';return}
-  R();
-}
-function nowC(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}))}
-function days(b){const o=[],n=nowC();for(let i=0;i<=30;i++){const d=new Date(n);d.setDate(n.getDate()+i);const h=HR.find(x=>x.branch_id==b&&x.dow==d.getDay());if(h)o.push({iso:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),d,h})}return o}
-const svc=()=>SV.find(x=>x.branch_id==st.b&&x.name==st.s);
-const cap=()=>CP.find(x=>x.branch_id==st.b&&x.resource==(svc()||{}).resource);
-async function loadWins(){const r=await rpc('get_windows',{p_branch:st.b,p_date:st.d,p_res:svc().resource});st.wins=Array.isArray(r)?r:[];R()}
-function avail(){
-  const s=svc(),c=cap(),n=nowC(),td=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()),nm=n.getHours()*60+n.getMinutes();
-  return st.wins.map(w=>({m:+w.ws.slice(0,2)*60+ +w.ws.slice(3,5),left:w.cap-w.used})).filter(w=>w.left>=s.units&&!(st.d==td&&w.m+c.window_min<=nm))}
-const sel=(k,v)=>{st[k]=v;if(k=='b'){st.s=st.d=st.t=null}if(k=='s'){st.d=st.t=null}if(k=='d'){st.t=null;st.wins=null;loadWins()}msg='';R()};
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt}))return out();
+  const r=await fetch(U+'/rest/v1/staff?select=*',{headers:{apikey:K,Authorization:'Bearer '+S.at}});
+  if(!r.ok)return out();const d=await r.json();me=d[0];if(!me)return out();R();extras()}
+async function extras(){
+  const t=nowC(),td=iso(t);t.setDate(t.getDate()+1);const tm=iso(t),wh=me.role=='warehouse',no=encodeURIComponent('ملغي'),bk=encodeURIComponent('محجوز');
+  const [sk,md,br,rem,inv,ap]=await Promise.all([
+    g('stock?select=*&qty=lt.'+LOW),g('meds?select=id,name&active=eq.true'),g('branches?select=id,name'),
+    wh?Promise.resolve(null):g('appointments?select=id&date=eq.'+tm+'&status=eq.'+bk+'&reminded=eq.false'),
+    wh?Promise.resolve(null):g('invoices?select=paid&date=eq.'+td),
+    wh?Promise.resolve(null):g('appointments?select=id&date=eq.'+td+'&status=neq.'+no)]);
+  const mn=Object.fromEntries(md.map(m=>[m.id,m.name])),bn=Object.fromEntries(br.map(b=>[b.id,b.name]));
+  X.low=sk.filter(x=>mn[x.med_id]).map(x=>({n:mn[x.med_id],p:x.loc==0?'المخزن':(bn[x.loc]||''),q:x.qty})).sort((a,b)=>a.q-b.q);
+  X.rem=rem?rem.length:null;
+  X.today=inv&&ap?{paid:inv.reduce((s,i)=>s+ +i.paid,0),n:ap.length,bills:inv.length}:null;
+  R()}
+async function login(){if(await tok('password',{email:$('u').value,password:$('p').value}))init();else $('er').textContent='الرقم السري غير صحيح'}
+function out(){S=null;me=null;X={low:[],rem:null,today:null};sv();R()}
+const T={
+ ap:['/staff/','📅','المواعيد','حجز ومتابعة اليوم'],
+ rm:['/remind/','🔔','التذكيرات','رسائل واتساب لبكرة'],
+ pt:['/patient/','🗂️','ملفات المرضى','الكود والوزن والتمارين'],
+ bl:['/bills/','🧾','الفواتير','بيع ومرتجع'],
+ pk:['/packages/','🎟️','الباكجات','رصيد الجلسات'],
+ st:['/stock/','📦','المخزن','الأدوية والنقل'],
+ cl:['/closing/','🧮','إقفال اليوم','كاش وحجوزات'],
+ sm:['/summary/','📈','ملخص الشهر','دخل وخرج ووفر'],
+ ow:['/owner/','📊','الجرد','دخل ومصروفات'],
+ se:['/settings/','⚙️','الإعدادات','مواعيد وأسعار وسعة'],
+ tm:['/team/','👥','الموظفون','أرقام سرية وخصم'],
+ bk:['/backup/','💾','نسخة احتياطية','حمّل بياناتك'],
+ pe:['/personal/','💳','حساباتي','خاص بيك','pv']};
+const ROLE={
+ owner:[['يومك',['ap','rm','bl','cl']],['المرضى والمخزن',['pt','pk','st']],['تقارير وإدارة',['sm','ow','se','tm','bk']],['خاص',['pe']]],
+ secretary:[['',['ap','rm','pt','bl','pk','st','cl']]],
+ warehouse:[['',['st']]]};
+function tile(x){
+  const [u,ic,ti,sb,pv]=T[x],hot=x=='rm'&&X.rem>0,s=hot?X.rem+' لسه ما اتبعتوش':sb;
+  return `<a class="t ${pv||''}" href="${u}"><span class="ic">${ic}</span><b>${ti}</b><small class="${hot?'hot':''}">${esc(s)}</small></a>`}
 function R(){
-  if(st.done){a.innerHTML=`<div class="c"><h2>✅ تم تسجيل حجزك</h2><div>${esc(st.done)}</div><p class="m">هتتكشف بالدور داخل الفترة. لو عايز تلغي حجزك <a href="/cancel/">اضغط هنا</a>، أو كلم الفرع.</p></div>`;return}
-  let h=`<div class="c"><h2>1. اختار الفرع</h2><div class="g">${B.map(b=>`<button class="${st.b==b.id?'on':''}" onclick="sel('b',${b.id})">${esc(b.name)}</button>`).join('')}</div></div>`;
-  if(st.b){h+=`<div class="c"><h2>2. اختار الخدمة</h2><div class="g">${SV.filter(s=>s.branch_id==st.b&&s.resource).map(s=>`<button class="${st.s==s.name?'on':''}" onclick="sel('s',this.dataset.n)" data-n="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div></div>`}
-  if(st.s){h+=`<div class="c"><h2>3. اختار اليوم</h2><div class="g">${days(st.b).map(x=>`<button class="${st.d==x.iso?'on':''}" onclick="sel('d','${x.iso}')">${DN[x.d.getDay()]}<br><span class="m">${x.iso.slice(5)}</span></button>`).join('')}</div></div>`}
-  if(st.d){const w=st.wins?avail():[],c=cap();h+=`<div class="c"><h2>4. اختار الفترة</h2>${st.t==null&&msg?`<div style="color:#c0392b;margin-bottom:8px">${esc(msg)}</div>`:''}${!st.wins?'<div class="m">جاري التحميل...</div>':w.length?`<div class="g">${w.map(x=>`<button class="${st.t===x.m?'on':''}" onclick="sel('t',${x.m})">${lab(x.m)} – ${lab(x.m+c.window_min)}</button>`).join('')}</div><p class="m">هتتكشف بالدور داخل الفترة اللي تختارها.</p>`:'<div class="m">مفيش فترات فاضية في اليوم ده، اختار يوم تاني</div>'}</div>`}
-  if(st.t!=null){h+=`<div class="c"><h2>5. بياناتك</h2><input id="n" placeholder="الاسم" value="${esc(st.n||'')}" oninput="st.n=this.value"><input id="p" type="tel" placeholder="رقم الموبايل" value="${esc(st.p||'')}" oninput="st.p=this.value">
-  <button class="p" style="width:100%" onclick="send()">تأكيد الحجز</button><div style="color:#c0392b;margin-top:8px">${esc(msg)}</div></div>`}
-  a.innerHTML=h}
-async function send(){
-  const m=st.t,t=pad(m/60|0)+':'+pad(m%60),c=cap();msg='جاري الحجز...';R();
-  const r=await rpc('public_book',{p_branch:st.b,p_date:st.d,p_time:t,p_service:st.s,p_name:st.n||'',p_phone:st.p||''});
-  if(r==='ok'){const br=B.find(y=>y.id==st.b);st.done=`${br.name} · ${st.s} · ${DN[new Date(st.d+'T00:00').getDay()]} ${st.d} · ${lab(m)} – ${lab(m+c.window_min)}`;R()}
-  else{msg=typeof r=='string'?r:'حصل خطأ، جرّب تاني';st.t=null;loadWins()}
-}
-init();
-</script>
-</body>
-</html>
+  const a=$('a');
+  if(!S||!me){a.innerHTML=`<div class="c"><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" onclick="login()">دخول</button><div id="er" class="bad"></div></div>`;if(S&&!me)init();return}
+  const secs=ROLE[me.role]||[];
+  const today=X.today?`<div class="c today"><div><b>${X.today.n}</b><span>حجوزات النهارده</span></div><div><b>${X.today.bills}</b><span>فواتير</span></div><div><b>${fm(X.today.paid)}</b><span>محصّل</span></div></div>`:'';
+  const warn=X.low.length?`<a class="warn" href="/stock/">⚠️ أدوية قربت تخلص (${X.low.length})<small>${X.low.slice(0,6).map(x=>esc(x.n)+' — '+esc(x.p)+': '+x.q).join('<br>')}${X.low.length>6?'<br>+ '+(X.low.length-6)+' أخرى':''}</small></a>`:'';
+  a.innerHTML=`<div class="who">${esc(me.name)}</div>${today}${warn}`+secs.map(([lb,ks])=>(lb?`<div class="sec">${lb}</div>`:'')+`<div class="grid">${ks.map(tile).join('')}</div>`).join('')+`<button onclick="out()" style="margin-top:16px">خروج</button><div class="m" style="text-align:center;margin-top:6px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
+if(S)init();else R();
+</script></body></html>
