@@ -5,15 +5,23 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px Tahoma,Arial,sans-serif}
 main{max-width:480px;margin:auto;padding:16px}
 .hd{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:10px}.hd img{width:100%;display:block}
-.who{text-align:center;color:var(--gr);font-weight:700;margin:6px 0 14px}
+.who{text-align:center;color:var(--gr);font-weight:700;margin:6px 0 12px}
 .c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
 input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:44px;width:100%;margin-bottom:8px}
 button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
-a.t{display:block;padding:16px;margin-bottom:10px;background:var(--cd);border:1px solid var(--bd);border-right:5px solid var(--ac);border-radius:12px;color:var(--fg);text-decoration:none;font-size:17px}
-a.t.pv{border-right-color:var(--gr)}
-a.t.warn{border-right-color:var(--bad);font-size:15px}
-a.t small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
-.sec{color:var(--mu);font-size:13px;margin:14px 4px 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+a.t{display:flex;flex-direction:column;gap:2px;padding:14px 12px;background:var(--cd);border:1px solid var(--bd);border-top:4px solid var(--ac);border-radius:12px;color:var(--fg);text-decoration:none;min-height:92px}
+a.t.pv{border-top-color:var(--gr)}
+a.t .ic{font-size:26px;line-height:1.1}
+a.t b{font-size:15px}
+a.t small{color:var(--mu);font-size:12px}
+a.t small.hot{color:var(--bad);font-weight:700}
+.sec{color:var(--mu);font-size:13px;margin:16px 4px 8px}
+.today{display:flex;justify-content:space-around;text-align:center;gap:8px}
+.today b{display:block;font-size:22px;color:var(--ac)}
+.today span{color:var(--mu);font-size:12px}
+a.warn{display:block;padding:12px;margin-bottom:12px;background:var(--cd);border:1px solid var(--bad);border-right:5px solid var(--bad);border-radius:12px;color:var(--fg);text-decoration:none;font-size:14px}
+a.warn small{display:block;color:var(--mu);font-size:12px;margin-top:4px}
 .m{color:var(--mu);font-size:13px}.bad{color:var(--bad)}
 </style></head><body><main>
 <div class="hd"><img src="/logo.png" alt="مركز وي كير" onerror="this.parentNode.innerHTML='<h1 style=&quot;text-align:center&quot;>🏥 مركز وي كير</h1>'"></div>
@@ -25,7 +33,10 @@ const USERS=[['manager@example.com','المدير'],['warehouse@example.com','ا
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
-let S=null,me=null,X={low:[],rem:null};
+const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fm=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:0})+' ج';
+let S=null,me=null,X={low:[],rem:null,today:null};
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
 async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
@@ -35,34 +46,47 @@ async function init(){
   const r=await fetch(U+'/rest/v1/staff?select=*',{headers:{apikey:K,Authorization:'Bearer '+S.at}});
   if(!r.ok)return out();const d=await r.json();me=d[0];if(!me)return out();R();extras()}
 async function extras(){
-  const t=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));t.setDate(t.getDate()+1);
-  const tm=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
-  const [sk,md,br,rem]=await Promise.all([g('stock?select=*&qty=lt.'+LOW),g('meds?select=id,name'),g('branches?select=id,name'),me.role=='warehouse'?Promise.resolve(null):g('appointments?select=id&date=eq.'+tm+'&status=eq.'+encodeURIComponent('محجوز')+'&reminded=eq.false')]);
+  const t=nowC(),td=iso(t);t.setDate(t.getDate()+1);const tm=iso(t),wh=me.role=='warehouse',no=encodeURIComponent('ملغي'),bk=encodeURIComponent('محجوز');
+  const [sk,md,br,rem,inv,ap]=await Promise.all([
+    g('stock?select=*&qty=lt.'+LOW),g('meds?select=id,name&active=eq.true'),g('branches?select=id,name'),
+    wh?Promise.resolve(null):g('appointments?select=id&date=eq.'+tm+'&status=eq.'+bk+'&reminded=eq.false'),
+    wh?Promise.resolve(null):g('invoices?select=paid&date=eq.'+td),
+    wh?Promise.resolve(null):g('appointments?select=id&date=eq.'+td+'&status=neq.'+no)]);
   const mn=Object.fromEntries(md.map(m=>[m.id,m.name])),bn=Object.fromEntries(br.map(b=>[b.id,b.name]));
   X.low=sk.filter(x=>mn[x.med_id]).map(x=>({n:mn[x.med_id],p:x.loc==0?'المخزن':(bn[x.loc]||''),q:x.qty})).sort((a,b)=>a.q-b.q);
-  X.rem=rem?rem.length:null;R()}
+  X.rem=rem?rem.length:null;
+  X.today=inv&&ap?{paid:inv.reduce((s,i)=>s+ +i.paid,0),n:ap.length,bills:inv.length}:null;
+  R()}
 async function login(){if(await tok('password',{email:$('u').value,password:$('p').value}))init();else $('er').textContent='الرقم السري غير صحيح'}
-function out(){S=null;me=null;X={low:[],rem:null};sv();R()}
+function out(){S=null;me=null;X={low:[],rem:null,today:null};sv();R()}
 const T={
- ap:['/staff/','📅 المواعيد والمرضى','حجز وملفات المرضى'],
- rm:['/remind/','🔔 تذكيرات الواتساب','مواعيد بكرة وإرسال الرسائل'],
- bl:['/bills/','🧾 الفواتير','بيع خدمات وأدوية، مرتجع وإلغاء'],
- pk:['/packages/','🎟️ الباكجات','رصيد جلسات العلاج الطبيعي'],
- st:['/stock/','📦 المخزن والأدوية','الكميات والنقل وتسوية الجرد'],
- cl:['/closing/','🧮 إقفال اليوم','فواتير وكاش وحجوزات اليوم'],
- sm:['/summary/','📈 ملخص الشهر','الدخل والخرج والوفر وترتيب الفروع'],
- ow:['/owner/','📊 صفحة المدير','الدخل والمصروفات والجرد'],
- se:['/settings/','⚙️ إعدادات السيستم','المواعيد والأسعار والسعة'],
- tm:['/team/','👥 الموظفون والصلاحيات','الأرقام السرية وحد الخصم'],
- bk:['/backup/','💾 نسخة احتياطية','تحميل كل البيانات على موبايلك'],
- pe:['/personal/','💳 حساباتي الشخصية','الدخل والمصروف الخاص بيك','pv']};
-const ROLE={owner:[['ap','rm','bl','pk','st','cl'],['sm','ow','se','tm','bk'],['pe']],warehouse:[['st']],secretary:[['ap','rm','bl','pk','st','cl']]};
+ ap:['/staff/','📅','المواعيد','حجز ومتابعة اليوم'],
+ rm:['/remind/','🔔','التذكيرات','رسائل واتساب لبكرة'],
+ fu:['/followup/','📣','متابعة الحالات','رسائل للحالات اللي جه ميعاد متابعتها'],
+ pt:['/patient/','🗂️','ملفات المرضى','الكود والوزن والتمارين'],
+ bl:['/bills/','🧾','الفواتير','بيع ومرتجع'],
+ pk:['/packages/','🎟️','الباكجات','رصيد الجلسات'],
+ st:['/stock/','📦','المخزن','الأدوية والنقل'],
+ cl:['/closing/','🧮','إقفال اليوم','كاش وحجوزات'],
+ sm:['/summary/','📈','ملخص الشهر','دخل وخرج ووفر'],
+ ow:['/owner/','📊','الجرد','دخل ومصروفات'],
+ se:['/settings/','⚙️','الإعدادات','مواعيد وأسعار وسعة'],
+ tm:['/team/','👥','الموظفون','أرقام سرية وخصم'],
+ bk:['/backup/','💾','نسخة احتياطية','حمّل بياناتك'],
+ pe:['/personal/','💳','حساباتي','خاص بيك','pv']};
+const ROLE={
+ owner:[['يومك',['ap','rm','fu','bl','cl']],['المرضى والمخزن',['pt','pk','st']],['تقارير وإدارة',['sm','ow','se','tm','bk']],['خاص',['pe']]],
+ secretary:[['',['ap','rm','fu','pt','bl','pk','st','cl']]],
+ warehouse:[['',['st']]]};
+function tile(x){
+  const [u,ic,ti,sb,pv]=T[x],hot=x=='rm'&&X.rem>0,s=hot?X.rem+' لسه ما اتبعتوش':sb;
+  return `<a class="t ${pv||''}" href="${u}"><span class="ic">${ic}</span><b>${ti}</b><small class="${hot?'hot':''}">${esc(s)}</small></a>`}
 function R(){
   const a=$('a');
   if(!S||!me){a.innerHTML=`<div class="c"><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" onclick="login()">دخول</button><div id="er" class="bad"></div></div>`;if(S&&!me)init();return}
-  const gr=ROLE[me.role]||[],lab=['','إدارة المركز','خاص'];
-  const sub=x=>x=='rm'&&X.rem>0?X.rem+' تذكير لسه ما اتبعتش لبكرة':T[x][2];
-  const warn=X.low.length?`<a class="t warn" href="${me.role=='secretary'?'/stock/':'/stock/'}">⚠️ أدوية قربت تخلص (${X.low.length})<small>${X.low.slice(0,6).map(x=>esc(x.n)+' — '+esc(x.p)+': '+x.q).join('<br>')}${X.low.length>6?'<br>+ '+(X.low.length-6)+' أخرى':''}</small></a>`:'';
-  a.innerHTML=`<div class="who">${esc(me.name)}</div>${warn}`+gr.map((ks,i)=>(i?`<div class="sec">${lab[i]}</div>`:'')+ks.map(x=>`<a class="t ${T[x][3]||''}" href="${T[x][0]}">${T[x][1]}<small>${sub(x)}</small></a>`).join('')).join('')+`<button onclick="out()" style="margin-top:8px">خروج</button><div class="m" style="text-align:center;margin-top:10px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
+  const secs=ROLE[me.role]||[];
+  const today=X.today?`<div class="c today"><div><b>${X.today.n}</b><span>حجوزات النهارده</span></div><div><b>${X.today.bills}</b><span>فواتير</span></div><div><b>${fm(X.today.paid)}</b><span>محصّل</span></div></div>`:'';
+  const warn=X.low.length?`<a class="warn" href="/stock/">⚠️ أدوية قربت تخلص (${X.low.length})<small>${X.low.slice(0,6).map(x=>esc(x.n)+' — '+esc(x.p)+': '+x.q).join('<br>')}${X.low.length>6?'<br>+ '+(X.low.length-6)+' أخرى':''}</small></a>`:'';
+  a.innerHTML=`<div class="who">${esc(me.name)}</div>${today}${warn}`+secs.map(([lb,ks])=>(lb?`<div class="sec">${lb}</div>`:'')+`<div class="grid">${ks.map(tile).join('')}</div>`).join('')+`<button onclick="out()" style="margin-top:16px">خروج</button><div class="m" style="text-align:center;margin-top:6px">نصيحة: من زرار المشاركة في Safari اختار "إضافة إلى الشاشة الرئيسية".</div>`}
 if(S)init();else R();
 </script></body></html>
