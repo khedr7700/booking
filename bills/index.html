@@ -10,6 +10,7 @@ input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px
 input,select{width:100%;margin-bottom:8px}
 input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
 button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+button:disabled{opacity:.6}
 .r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
 .i{padding:9px 0;border-top:1px solid var(--bd)}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -17,6 +18,8 @@ button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 .s{min-height:32px;padding:4px 10px;font-size:13px}
 button.s.bad{border-color:var(--bad)}
 label.k{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ban{background:var(--cd);border:1px solid var(--ac);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px}
+summary{cursor:pointer;color:var(--ac)}
 </style></head><body><main id="a"></main>
 <script>
 const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
@@ -27,31 +30,41 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const digits=s=>N(s||'').replace(/\D/g,'');const fm=n=>(+n).toLocaleString('en-US',{maximumFractionDigits:2})+' ج';
-let S=null,me=null,L=[],SV=[],M=[],ST={},INV=[],DEBTS=[],CREDS=[],st={tab:'new',cart:[],d:iso(nowC()),pn:'',pp:'',dc:'',pd:'',cr:0,uc:false,fx:null};
+const newRef=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+let S=null,me=null,L=[],SV=[],M=[],ST={},INV=[],DEBTS=[],CREDS=[],st={tab:'new',cart:[],d:iso(nowC()),pn:'',pp:'',dc:'',pd:'',cr:0,uc:false,fx:null,edit:null,busy:false,ref:newRef(),restored:false};
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
-async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function tok(g,b){try{const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}catch(e){return false}}
 async function api(p,o={}){
   if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
-  const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
-  if(r.status==401){out();return}
-  const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
+  try{
+    const r=await fetch(U+'/rest/v1/'+p,{...o,signal:ac.signal,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+    if(r.status==401){out();return}
+    const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}
+  }catch(e){return{ok:false,s:0,d:null,net:true}}finally{clearTimeout(tm)}}
 function out(){S=null;me=null;sv();R()}
 async function login(){if(await tok('password',{email:val('u'),password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
 const bn=id=>(L.find(b=>b.id==id)||{}).name||'';
+function saveDraft(){try{if(me&&(st.cart.length||st.pn||st.pp))localStorage.setItem('bdraft',JSON.stringify({u:me.user_id,b:st.b,cart:st.cart,pn:st.pn,pp:st.pp,dc:st.dc,pd:st.pd,ref:st.ref,edit:st.edit,cr:st.cr,uc:st.uc,fx:st.fx}));else localStorage.removeItem('bdraft')}catch(e){}}
+function clearDraft(){try{localStorage.removeItem('bdraft')}catch(e){}}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem('bdraft')||'null');
+  if(d&&d.u==me.user_id&&Array.isArray(d.cart)&&d.cart.length&&L.some(b=>b.id==d.b)){Object.assign(st,{b:d.b,cart:d.cart,pn:d.pn||'',pp:d.pp||'',dc:d.dc||'',pd:d.pd||'',ref:d.ref||newRef(),edit:d.edit||null,cr:d.cr||0,uc:!!d.uc,fx:d.fx!=null?d.fx:null,restored:true});return true}}catch(e){}return false}
 async function init(){
-  const m=await api('staff?select=*');if(!m)return;me=m.d&&m.d[0];
+  const m=await api('staff?select=*');if(!m)return;if(m.net){alert('الشبكة ضعيفة، جرّب تاني');return}
+  me=m.d&&m.d[0];
   if(!me||me.role=='warehouse'){alert('غير مسموح لك بالفواتير');return out()}
   const [b,s,md]=await Promise.all([api('branches?select=*&order=id'),api('services?select=*'),api('meds?select=*&active=eq.true&order=name')]);
-  if(!b||!s||!md)return;L=me.role=='owner'?b.d:b.d.filter(x=>me.branches.includes(x.id));SV=s.d;M=md.d;
-  st.b=L[0].id;st.lb=L.length>1?'all':L[0].id;await stk();await loadInv()}
-async function stk(){const r=await api('stock?select=*');if(!r)return;ST={};r.d.forEach(x=>{(ST[x.loc]=ST[x.loc]||{})[x.med_id]=x.qty})}
+  if(!b||!s||!md)return;if(b.net||s.net||md.net){alert('الشبكة ضعيفة، جرّب تاني');me=null;return}
+  L=me.role=='owner'?b.d:b.d.filter(x=>me.branches.includes(x.id));SV=s.d;M=md.d;
+  st.b=L[0].id;st.lb=L.length>1?'all':L[0].id;loadDraft();await stk();await loadInv()}
+async function stk(){const r=await api('stock?select=*');if(!r||!r.ok)return;ST={};r.d.forEach(x=>{(ST[x.loc]=ST[x.loc]||{})[x.med_id]=x.qty})}
 async function loadInv(){
   const f=st.lb=='all'?'':'&branch_id=eq.'+st.lb;
-  const r=await api('invoices?select=*,invoice_lines(*),patients(phone)&date=eq.'+st.d+f+'&order=created_at.desc');if(!r)return;INV=r.d;R()}
+  const r=await api('invoices?select=*,invoice_lines(*),patients(phone)&date=eq.'+st.d+f+'&order=created_at.desc');if(!r)return;INV=r.ok?r.d:[];R()}
 async function loadDebts(){
   const [r,c]=await Promise.all([api('rpc/list_debts',{method:'POST',body:'{}'}),api('rpc/list_credits',{method:'POST',body:'{}'})]);if(!r||!c)return;
-  if(!r.ok||!c.ok){alert('شغّل كود SQL الأول');return}DEBTS=r.d;CREDS=c.d;R()}
+  if(!r.ok||!c.ok){alert(r.net||c.net?'الشبكة ضعيفة، جرّب تاني':'شغّل كود SQL الأول');return}DEBTS=r.d;CREDS=c.d;R()}
 async function ensure(n,p){if(!p)return null;const r=await api('rpc/ensure_patient',{method:'POST',body:JSON.stringify({p_name:n,p_phone:p})});return r&&r.ok&&r.d?r.d:null}
 async function lookup(n,p){if(n.trim().length<2||digits(p).length<10)return 0;const r=await api('rpc/credit_lookup',{method:'POST',body:JSON.stringify({p_name:n,p_phone:digits(p)})});return r&&r.ok?(+r.d||0):0}
 async function chk(){keep();const b=await lookup(st.pn,st.pp);if(b>0&&!(st.cr>0))st.uc=true;if(b<=0){st.uc=false;st.fx=null}st.cr=b;R()}
@@ -59,31 +72,38 @@ const crAmt=tot=>st.uc&&st.cr>0?Math.min(st.fx!=null?st.fx:st.cr,st.cr,tot):0;
 function addS(){const n=val('sv'),q=+N(val('sq'))||1,s=SV.find(x=>x.branch_id==st.b&&x.name==n);if(!s)return;st.cart.push({kind:'service',name:n,qty:q,price:s.price});R()}
 function addM(){const id=val('md');if(!id)return;const q=+N(val('mq'))||1,have=(ST[st.b]||{})[id]||0,used=st.cart.filter(c=>c.med_id==id).reduce((a,c)=>a+c.qty,0);
   if(q+used>have)return alert('المتاح في الفرع '+have);const m=M.find(x=>x.id==id);st.cart.push({kind:'med',med_id:id,name:m.name,qty:q,price:m.price});R()}
-function keep(){['pn','pp','dc','pd'].forEach(k=>{if($(k))st[k]=$(k).value})}
+function keep(){['pn','pp','dc','pd'].forEach(k=>{if($(k))st[k]=$(k).value});st.restored=false}
 function go(k){keep();st.tab=k;if(k=='debts')loadDebts();else R()}
 const exMsg=d=>String(d).includes(':')?'\nالزيادة '+fm(String(d).split(':')[1])+' اتسجلت رصيد للحالة ✓':'';
+function cancelEdit(){st.edit=null;st.cart=[];st.pn=st.pp=st.dc=st.pd='';st.cr=0;st.uc=false;st.fx=null;st.restored=false;st.ref=newRef();clearDraft();R()}
 async function save(){
-  keep();const n=st.pn.trim(),p=digits(st.pp);
+  if(st.busy)return;keep();const n=st.pn.trim(),p=digits(st.pp);
   if(n.length<2||!st.cart.length)return alert('اكتب اسم المريض وضيف بند');
-  const sub=st.cart.reduce((x,c)=>x+c.price*c.qty,0),tot=Math.max(0,sub-Math.max(0,+N(st.dc)||0));
-  const pid=await ensure(n,p);
-  const r=await api('rpc/create_invoice',{method:'POST',body:JSON.stringify({p_branch:st.b,p_patient:pid,p_name:n,p_lines:st.cart.map(c=>({kind:c.kind,name:c.name,med_id:c.med_id||null,qty:c.qty})),p_discount:+N(st.dc)||0,p_paid:st.pd===''?null:+N(st.pd),p_credit:crAmt(tot)})});
-  if(!r)return;if(!String(r.d).startsWith('ok'))return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
-  st.cart=[];st.pn=st.pp=st.dc=st.pd='';st.cr=0;st.uc=false;st.fx=null;alert('تم حفظ الفاتورة ✓'+exMsg(r.d));await stk();await loadInv()}
-async function pay(id){const a=+N(String(prompt('المبلغ المدفوع؟')));if(!(a>0))return;const r=await api('rpc/invoice_pay',{method:'POST',body:JSON.stringify({p_id:id,p_amt:a})});if(r&&!String(r.d).startsWith('ok'))alert(r.d);else if(r)alert('تم ✓'+exMsg(r.d));loadInv()}
-async function fixInv(id){
+  st.busy=true;R();
+  try{
+    const sub=st.cart.reduce((x,c)=>x+c.price*c.qty,0),tot=Math.max(0,sub-Math.max(0,+N(st.dc)||0));
+    const common={p_lines:st.cart.map(c=>({kind:c.kind,name:c.name,med_id:c.med_id||null,qty:c.qty})),p_discount:+N(st.dc)||0,p_paid:st.pd===''?null:+N(st.pd),p_credit:crAmt(tot),p_ref:st.ref};
+    let r;
+    if(st.edit)r=await api('rpc/edit_invoice',{method:'POST',body:JSON.stringify({p_id:st.edit.id,...common})});
+    else{const pid=await ensure(n,p);r=await api('rpc/create_invoice',{method:'POST',body:JSON.stringify({p_branch:st.b,p_patient:pid,p_name:n,...common})})}
+    if(!r)return;
+    if(r.net){alert('الشبكة ضعيفة ومعرفناش نتأكد إن الفاتورة اتحفظت.\nاضغط "حفظ" تاني: لو كانت اتحفظت قبل كده مش هتتكرر.');return}
+    if(!String(r.d).startsWith('ok')){alert(r.ok?r.d:'حصل خطأ، جرّب تاني');return}
+    const was=!!st.edit;
+    st.cart=[];st.pn=st.pp=st.dc=st.pd='';st.cr=0;st.uc=false;st.fx=null;st.edit=null;st.ref=newRef();clearDraft();
+    alert((was?'تم تعديل الفاتورة ✓':'تم حفظ الفاتورة ✓')+exMsg(r.d));await stk();await loadInv()
+  }finally{st.busy=false;R()}}
+async function editInv(id){
   const i=INV.find(x=>x.id==id);if(!i)return;
-  if(!confirm('تصحيح الفاتورة؟\nهتتلغي، والأدوية بترجع للمخزون، وتتفتح فاتورة جديدة بنفس البنود تعدّل عليها.'))return;
+  if(st.cart.length&&!confirm('فيه فاتورة لسه بتتكتب، هتتمسح لو كملت. تكمل؟'))return;
   const u=await api('patient_credit?select=amount&invoice_id=eq.'+id+'&kind=eq.used');
-  const cu=u&&u.ok?u.d.reduce((x,z)=>x-+z.amount,0):0;
-  const r=await api('rpc/void_invoice',{method:'POST',body:JSON.stringify({p_id:id,p_reason:'تصحيح'})});
-  if(!r)return;if(r.d!=='ok'){alert(r.ok?r.d:'حصل خطأ، جرّب تاني');return}
-  await stk();st.b=i.branch_id;
+  if(!u||!u.ok){alert('الشبكة ضعيفة، جرّب تاني');return}
+  const cu=u.d.reduce((x,z)=>x-+z.amount,0),ph=(i.patients&&i.patients.phone)||'',bal=await lookup(i.patient_name,ph);
+  st.edit={id,cu};st.b=i.branch_id;st.ref=newRef();
   st.cart=(i.invoice_lines||[]).map(l=>({kind:l.kind,name:l.name,med_id:l.med_id||undefined,qty:l.qty,price:l.unit_price}));
-  st.pn=i.patient_name;st.pp=(i.patients&&i.patients.phone)||'';st.dc=+i.discount?String(i.discount):'';st.pd=String(+i.paid-cu);st.tab='new';
-  st.cr=await lookup(st.pn,st.pp);st.uc=cu>0&&st.cr>0;st.fx=cu>0?cu:null;
-  alert('اتلغت ✓ عدّل البنود واحفظ الفاتورة الجديدة.\nالمدفوع القديم اتحط في خانة المدفوع'+(cu>0?' والرصيد المستخدم ('+fm(cu)+') اتعلّم تاني':'')+' عشان ما يتكررش.');
-  await loadInv()}
+  st.pn=i.patient_name;st.pp=ph;st.dc=+i.discount?String(i.discount):'';st.pd=String(+i.paid-cu);
+  st.cr=bal+cu;st.uc=cu>0;st.fx=cu>0?cu:null;st.tab='new';st.restored=false;R()}
+async function pay(id){const a=+N(String(prompt('المبلغ المدفوع؟')));if(!(a>0))return;const r=await api('rpc/invoice_pay',{method:'POST',body:JSON.stringify({p_id:id,p_amt:a})});if(r&&!String(r.d).startsWith('ok'))alert(r.d);else if(r)alert('تم ✓'+exMsg(r.d));loadInv()}
 async function voidInv(id){
   if(!confirm('تلغي الفاتورة؟ الدواء هيرجع للمخزون، وأي رصيد اتخصم منها هيرجع للحالة.'))return;
   const why=prompt('سبب الإلغاء؟');if(why===null)return;
@@ -105,7 +125,21 @@ async function payDebt(i){
   const a=+N(String(prompt('المبلغ اللي اتسدّد؟ (المتبقي '+d.owed+')\nلو دفع أكتر، الزيادة بتتسجل رصيد له',d.owed)));if(!(a>0))return;
   const r=await api('rpc/pay_debt',{method:'POST',body:JSON.stringify({p_key:d.k,p_branch:d.branch_id,p_amt:a})});
   if(!r)return;if(!String(r.d).startsWith('ok'))return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
-  alert('تم التسديد ✓ (من أقدم فاتورة)'+exMsg(r.d));await loadDebts()}
+  alert('تم التسديد ✓ (من أقدم دين)'+exMsg(r.d));await loadDebts()}
+async function addOld(){
+  const n=val('on'),p=digits(val('op')),a=+N(val('oa')),b=L.length>1?+val('ob'):L[0].id;
+  if(n.length<2||!(a>0))return alert('اكتب الاسم والمبلغ');
+  if(p.length<10&&!confirm('من غير رقم موبايل صحيح الدين هيتربط بالاسم بس. تكمل؟'))return;
+  const r=await api('rpc/add_old_debt',{method:'POST',body:JSON.stringify({p_name:n,p_phone:p,p_branch:b,p_amount:a,p_since:val('os')||null,p_note:val('onote')||null})});
+  if(!r)return;if(r.net)return alert('الشبكة ضعيفة، جرّب تاني');
+  if(r.d!=='ok')return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
+  alert('اتسجّل ✓');await loadDebts()}
+async function applyCr(i){
+  const c=CREDS[i];if(!c)return;const d=DEBTS.find(x=>x.k==c.k);if(!d)return alert('مفيش دين عليه');
+  if(!confirm('تخصم رصيد '+c.patient_name+' من الدين اللي عليه؟'))return;
+  const r=await api('rpc/apply_credit',{method:'POST',body:JSON.stringify({p_key:c.k,p_branch:d.branch_id})});
+  if(!r)return;if(!String(r.d).startsWith('ok'))return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
+  alert('تم ✓ اتخصم '+fm(String(r.d).split(':')[1]));await loadDebts()}
 async function refund(i){
   const c=CREDS[i];if(!c)return;const br=st.lb!='all'?st.lb:st.b;
   const a=+N(String(prompt('كام ترجّع كاش لـ '+c.patient_name+'؟ (الرصيد '+c.bal+')\nبيتسجل كخروج كاش من فرع '+bn(br),c.bal)));if(!(a>0))return;
@@ -123,18 +157,26 @@ function R(){
   if(st.tab=='debts'){
     const tot=DEBTS.reduce((x,d)=>x+ +d.owed,0),ct=CREDS.reduce((x,d)=>x+ +d.bal,0);
     a.innerHTML=hd+`<div class="c"><div class="r"><div><div class="m">متبقي عند الحالات</div><div class="big bad">${fm(tot)}</div></div><div><div class="m">أرصدة ليها</div><div class="big ok">${fm(ct)}</div></div></div><input placeholder="دوّر بالاسم أو الرقم" oninput="filterD(this.value)" style="margin:8px 0 0"></div>
-    <div class="c"><h2>حالات عليها فلوس (${DEBTS.length})</h2>${DEBTS.map((d,i)=>`<div class="i" data-n="${esc(((d.patient_name||'')+(d.phone||'')).toLowerCase())}"><div class="row"><div>${esc(d.patient_name)}<div class="m">${esc(bn(d.branch_id))} · من ${esc(d.since.slice(5))} · ${d.n} فاتورة${d.phone?' · '+esc(d.phone):''}</div></div><div style="text-align:left"><b class="bad">${fm(d.owed)}</b><div style="margin-top:4px"><button class="s p" onclick="payDebt(${i})">تسديد</button></div></div></div></div>`).join('')||'<div class="m">مفيش حد عليه فلوس ✓</div>'}</div>
-    <div class="c"><h2>حالات ليها رصيد (${CREDS.length})</h2>${CREDS.map((c,i)=>`<div class="i" data-n="${esc(((c.patient_name||'')+(c.phone||'')).toLowerCase())}"><div class="row"><div>${esc(c.patient_name)}<div class="m">${c.phone?esc(c.phone)+' · ':''}بيتخصم من فاتورته الجاية</div></div><div style="text-align:left"><b class="ok">${fm(c.bal)}</b>${own?`<div style="margin-top:4px"><button class="s" onclick="refund(${i})">رد فلوس</button></div>`:''}</div></div></div>`).join('')||'<div class="m">مفيش أرصدة</div>'}</div>`;return}
+    <details class="c"><summary><b>➕ تسجيل دين سابق (من قبل السيستم)</b></summary>
+    <div class="m" style="margin:6px 0">لو حد عليه فلوس قديمة مش مسجلة، سجّلها هنا الأول بالمبلغ الأصلي، وبعدها التسديد بيخصم منها.</div>
+    <input id="on" placeholder="الاسم"><input id="op" type="tel" placeholder="رقم الموبايل"><input id="oa" type="number" placeholder="المبلغ"><div class="m">من تاريخ تقريبي (اختياري)</div><input id="os" type="date"><input id="onote" placeholder="ملاحظة (اختياري)">
+    ${L.length>1?`<select id="ob">${bo(st.b)}</select>`:''}<button class="p" style="width:100%" onclick="addOld()">تسجيل</button></details>
+    <div class="c"><h2>حالات عليها فلوس (${DEBTS.length})</h2>${DEBTS.map((d,i)=>`<div class="i" data-n="${esc(((d.patient_name||'')+(d.phone||'')).toLowerCase())}"><div class="row"><div>${esc(d.patient_name)}<div class="m">${esc(bn(d.branch_id))} · من ${esc(d.since.slice(5))} · ${d.n} بند${d.phone?' · '+esc(d.phone):''}</div></div><div style="text-align:left"><b class="bad">${fm(d.owed)}</b><div style="margin-top:4px"><button class="s p" onclick="payDebt(${i})">تسديد</button></div></div></div></div>`).join('')||'<div class="m">مفيش حد عليه فلوس ✓</div>'}</div>
+    <div class="c"><h2>حالات ليها رصيد (${CREDS.length})</h2>${CREDS.map((c,i)=>`<div class="i" data-n="${esc(((c.patient_name||'')+(c.phone||'')).toLowerCase())}"><div class="row"><div>${esc(c.patient_name)}<div class="m">${c.phone?esc(c.phone)+' · ':''}بيتخصم من فاتورته الجاية</div></div><div style="text-align:left"><b class="ok">${fm(c.bal)}</b><div style="margin-top:4px">${DEBTS.some(d=>d.k==c.k)?`<button class="s p" onclick="applyCr(${i})">اخصم من دينه</button> `:''}${own?`<button class="s" onclick="refund(${i})">رد فلوس</button>`:''}</div></div></div></div>`).join('')||'<div class="m">مفيش أرصدة</div>'}</div>`;return}
   if(st.tab=='list'){
     const T=INV.reduce((a,i)=>a+ +i.total,0),P=INV.reduce((a,i)=>a+ +i.paid,0);
     a.innerHTML=hd+`<div class="c"><div class="r">${L.length>1?`<select onchange="st.lb=this.value=='all'?'all':+this.value;loadInv()"><option value="all">كل الفروع</option>${bo(st.lb)}</select>`:''}<input type="date" value="${st.d}" onchange="st.d=this.value;loadInv()"></div>
     <div class="r"><div><div class="m">الإجمالي</div><div class="big">${fm(T)}</div></div><div><div class="m">المدفوع</div><div class="big ok">${fm(P)}</div></div><div><div class="m">المتبقي</div><div class="big ${T>P?'bad':''}">${fm(T-P)}</div></div></div></div>
     <div class="c"><h2>الفواتير (${INV.length})</h2>${INV.map(i=>`<div class="i"><div class="row"><div>${esc(i.patient_name)}<div class="m">${esc(bn(i.branch_id))} · ${new Date(i.created_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Africa/Cairo'})}${+i.discount?' · خصم '+fm(i.discount):''}</div><div class="m">${(i.invoice_lines||[]).map(l=>esc(l.name)+' ×'+l.qty).join('، ')}</div></div><div style="text-align:left">${fm(i.total)}${+i.total>+i.paid?`<div class="bad m">متبقي ${fm(i.total-i.paid)} <button class="s" onclick="pay('${i.id}')">دفعة</button></div>`:''}</div></div>
-    <div style="margin-top:6px">${own||i.date==td?`<button class="s" onclick="fixInv('${i.id}')">✏️ تصحيح</button> `:''}${own?(i.invoice_lines||[]).filter(l=>l.kind=='med').map(l=>`<button class="s" onclick="ret('${l.id}',${l.qty})">مرتجع ${esc(l.name)}</button> `).join('')+`<button class="s bad" onclick="voidInv('${i.id}')">إلغاء</button>`:''}</div></div>`).join('')||'<div class="m">لا توجد فواتير</div>'}</div>`;return}
+    <div style="margin-top:6px">${own||i.date==td?`<button class="s" onclick="editInv('${i.id}')">✏️ تعديل</button> `:''}${own?(i.invoice_lines||[]).filter(l=>l.kind=='med').map(l=>`<button class="s" onclick="ret('${l.id}',${l.qty})">مرتجع ${esc(l.name)}</button> `).join('')+`<button class="s bad" onclick="voidInv('${i.id}')">إلغاء</button>`:''}</div></div>`).join('')||'<div class="m">لا توجد فواتير</div>'}</div>`;return}
+  saveDraft();
   const sub=st.cart.reduce((x,c)=>x+c.price*c.qty,0),dc=Math.max(0,+N(st.dc)||0),tot=Math.max(0,sub-dc),cr=crAmt(tot),due=tot-cr,pdv=st.pd===''?null:+N(st.pd),ex=pdv!=null&&pdv>due?pdv-due:0;
-  const ms=M.filter(m=>((ST[st.b]||{})[m.id]||0)>0);
-  a.innerHTML=hd+`<div class="c"><h2>فاتورة جديدة</h2>${L.length>1?`<select onchange="keep();st.b=+this.value;st.cart=[];R()">${bo(st.b)}</select>`:''}
-  <input id="pn" placeholder="اسم المريض" value="${esc(st.pn)}" onchange="chk()"><input id="pp" type="tel" placeholder="رقم الموبايل" value="${esc(st.pp)}" onchange="chk()">
+  const ms=M.filter(m=>((ST[st.b]||{})[m.id]||0)>0),ro=st.edit?'readonly':'';
+  a.innerHTML=hd+`<div class="c"><h2>${st.edit?'تعديل فاتورة':'فاتورة جديدة'}</h2>
+  ${st.edit?`<div class="ban">✏️ بتعدّل فاتورة <b>${esc(st.pn)}</b>. الفاتورة القديمة لسه زي ما هي لحد ما تضغط "حفظ التعديل". <button class="s" onclick="cancelEdit()">إلغاء التعديل</button></div>`:''}
+  ${st.restored?`<div class="ban">اتسترجعت فاتورة كنت بتكتبها ولسه ما اتحفظتش. <button class="s" onclick="cancelEdit()">امسحها</button></div>`:''}
+  ${L.length>1&&!st.edit?`<select onchange="keep();st.b=+this.value;st.cart=[];R()">${bo(st.b)}</select>`:''}
+  <input id="pn" placeholder="اسم المريض" value="${esc(st.pn)}" ${ro} onchange="chk()"><input id="pp" type="tel" placeholder="رقم الموبايل" value="${esc(st.pp)}" ${ro} onchange="chk()">
   ${st.cr>0?`<div style="border:1px solid var(--ok);border-radius:8px;padding:8px;margin-bottom:8px"><b class="ok">رصيد الحالة: ${fm(st.cr)}</b><label class="k"><input type="checkbox" ${st.uc?'checked':''} onchange="keep();st.uc=this.checked;R()"> اخصم من الرصيد</label></div>`:''}
   <div class="r"><select id="sv" style="flex:3">${SV.filter(s=>s.branch_id==st.b).map(s=>`<option value="${esc(s.name)}">${esc(s.name)} - ${s.price} ج</option>`).join('')}</select><input id="sq" type="number" value="1" min="1" style="flex:1"><button class="s" onclick="keep();addS()">+ خدمة</button></div>
   <div class="r"><select id="md" style="flex:3"><option value="">دواء...</option>${ms.map(m=>`<option value="${m.id}">${esc(m.name)} - ${m.price} ج (متاح ${ST[st.b][m.id]})</option>`).join('')}</select><input id="mq" type="number" value="1" min="1" style="flex:1"><button class="s" onclick="keep();addM()">+ دواء</button></div>
@@ -143,6 +185,6 @@ function R(){
   ${cr>0?`<div class="i row"><span class="ok">من الرصيد</span><b class="ok">− ${fm(cr)}</b></div><div class="i row"><b>المطلوب دفعه</b><b>${fm(due)}</b></div>`:''}
   <input id="dc" type="number" placeholder="خصم (اختياري)" value="${esc(st.dc)}" onchange="keep();R()"><input id="pd" type="number" placeholder="المدفوع (فاضي = دفع كامل)" value="${esc(st.pd)}" onchange="keep();R()">
   ${ex>0?`<div class="ok m" style="margin-bottom:8px">الزيادة ${fm(ex)} هتتسجل رصيد للحالة${digits(st.pp).length<10?' (اكتب رقم موبايله عشان الرصيد يتربط بملفه)':''}</div>`:''}
-  <button class="p" style="width:100%" onclick="save()">حفظ الفاتورة</button></div>`}
+  <button class="p" style="width:100%" ${st.busy?'disabled':''} onclick="save()">${st.busy?'جاري الحفظ...':(st.edit?'حفظ التعديل':'حفظ الفاتورة')}</button></div>`}
 if(S)init();else R();
 </script></body></html>
