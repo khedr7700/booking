@@ -53,7 +53,12 @@ async function init(){
 async function openCode(c){
   c=N(c).trim().toUpperCase();if(/^\d+$/.test(c))c='WC-'+c;
   const r=await api('patients?select=id&code=eq.'+encodeURIComponent(c));if(!r)return;
-  if(r.d&&r.d[0])return openPt(r.d[0].id);alert('الكود ده مش موجود');R()}
+  if(r.d&&r.d[0])return openPt(r.d[0].id);
+  if(me.role!='owner'&&/^WC-\d+$/.test(c)){
+    if(!confirm('الكود ده مش في ملفات فرعك. لو الحالة تابعة لفرع تاني هيتفتح ملفها لفرعك وبيتسجل إنك فتحته. تكمل؟')){R();return}
+    const g=await api('rpc/claim_patient',{method:'POST',body:JSON.stringify({p_code:c})});if(!g)return;
+    if(g.ok&&g.d)return openPt(g.d)}
+  alert('الكود ده مش موجود');R()}
 const plHtml=()=>(st.pl||[]).map(p=>`<div class="i"><div>${esc(p.name)} <span class="m" style="direction:ltr;display:inline-block">${esc(p.code||'')}</span><div class="m">${esc(p.phone||'')}${p.age?' · '+esc(p.age)+' سنة':''}</div></div><button class="s" onclick="openPt('${p.id}')">الملف</button></div>`).join('')||'<div class="m">لا يوجد مرضى</div>';
 async function search(q){
   q=N(q).replace(/[(),*]/g,'').trim();const e=encodeURIComponent(q);
