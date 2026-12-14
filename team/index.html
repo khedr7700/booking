@@ -6,59 +6,86 @@
 main{max-width:640px;margin:auto;padding:12px}
 .c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
 h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
-input,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:40px}
-input[type=text],input[type=number],input[type=password]{width:100%}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:40px}
+input[type=text],input[type=number],input[type=password],select{width:100%;margin-bottom:6px}
 input[type=checkbox]{width:20px;height:20px;min-height:0}
 button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+a.btn{display:block;text-align:center;background:var(--ac);color:var(--ot);border-radius:8px;padding:11px;text-decoration:none}
 .r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .g{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0}
 label.k{display:flex;align-items:center;gap:6px}
 .m{color:var(--mu);font-size:13px}.bad{color:var(--bad)}
 .s{min-height:36px;padding:4px 12px;font-size:13px;flex:none}
+button.s.bad{border-color:var(--bad)}
 </style></head><body><main id="a"></main>
 <script>
 const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const FN=U+'/functions/v1/dynamic-worker';
+const RL={owner:'المدير',warehouse:'أمين المخزن',secretary:'سكرتيرة'};
 const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RL={owner:'المدير',warehouse:'أمين المخزن',secretary:'سكرتيرة'},OR={owner:0,warehouse:1,secretary:2};
-let S=null,ok=false,L=[],ST=[],PCT=10;
+const ft=t=>t?new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}):'لسه ما دخلش';
+let S=null,ok=false,ST=[],L=[],PCT=10;
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
-async function tok(g,x){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function tok(g,x){try{const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}catch(e){return false}}
+async function fresh(){if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return false}return true}
 async function api(p,o={}){
-  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
-  const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
-  if(r.status==401){out();return}
-  const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
+  if(!await fresh())return;
+  try{const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+    if(r.status==401){out();return}const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}catch(e){return{ok:false,net:true,d:null}}}
 function out(){S=null;ok=false;sv();R()}
-async function login(){if(await tok('password',{email:'manager@example.com',password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
 async function init(){
-  const [m,b,p]=await Promise.all([api('staff?select=*'),api('branches?select=*&order=id'),api('app_settings?select=*&key=eq.max_discount_pct')]);
-  if(!m||!b||!p)return;
-  if(!m.d.some(x=>x.role=='owner')){alert('الصفحة دي للمدير بس');return out()}
-  ST=m.d.sort((x,y)=>OR[x.role]-OR[y.role]);L=b.d;PCT=p.d[0]?+p.d[0].num:10;ok=true;R()}
+  const [s,b,p]=await Promise.all([api('rpc/list_staff',{method:'POST',body:'{}'}),api('branches?select=*&order=id'),api('app_settings?select=*&key=eq.max_discount_pct')]);
+  if(!s||!b||!p)return;
+  if(!s.ok){alert(s.net?'الشبكة ضعيفة، جرّب تاني':'شغّل كود SQL الأول');return}
+  if(!s.d.length){ok='no';R();return}
+  ST=s.d;L=b.d;PCT=p.d&&p.d[0]?+p.d[0].num:10;ok=true;R()}
+async function patch(id,b){const r=await api('staff?user_id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)});if(r&&r.ok){alert('تم ✓');await init()}else alert('حصل خطأ، جرّب تاني')}
+function saveName(id){const n=val('nm'+id);if(n.length<2)return alert('اكتب الاسم');patch(id,{name:n})}
+function saveBr(id){const b=[...document.querySelectorAll('[data-u="'+id+'"]:checked')].map(x=>+x.value);if(!b.length)return alert('اختار فرع واحد على الأقل');patch(id,{branches:b})}
+async function toggle(id,on){
+  if(!confirm(on?'تفعّل الحساب ده؟':'توقف الحساب ده؟ مش هيقدر يدخل ولا يشوف حاجة، وعملياته القديمة بتفضل محفوظة.'))return;
+  const r=await api('rpc/set_staff_active',{method:'POST',body:JSON.stringify({p_user:id,p_active:on})});if(!r)return;
+  if(r.d!=='ok')return alert(r.ok?r.d:'حصل خطأ');await init()}
+async function savePw(id){
+  const p=val('pw'+id);if(p.length<8)return alert('الرقم السري 8 خانات على الأقل');
+  const r=await api('rpc/set_staff_password',{method:'POST',body:JSON.stringify({p_user:id,p_pass:p})});if(!r)return;
+  if(r.d!=='ok')return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');$('pw'+id).value='';alert('تم تغيير الرقم السري ✓ سلّمه للموظف')}
 async function savePct(){
   const v=+val('pct');if(!(v>=0&&v<=100)||val('pct')==='')return alert('اكتب نسبة من 0 لـ 100');
   const r=await api('app_settings?key=eq.max_discount_pct',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({num:v})});
   if(r&&r.ok){PCT=v;alert('تم الحفظ ✓')}else alert('حصل خطأ، جرّب تاني')}
-async function saveBr(id){
-  const b=[...document.querySelectorAll('[data-u="'+id+'"]:checked')].map(x=>+x.value);if(!b.length)return alert('اختار فرع واحد على الأقل');
-  const r=await api('staff?user_id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({branches:b})});
-  if(r&&r.ok)alert('تم الحفظ ✓');else alert('حصل خطأ، جرّب تاني')}
-async function savePw(id){
-  const p=val('pw'+id);if(p.length<8)return alert('الرقم السري 8 خانات على الأقل');
-  const r=await api('rpc/set_staff_password',{method:'POST',body:JSON.stringify({p_user:id,p_pass:p})});
-  if(!r)return;if(r.d!=='ok')return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
-  $('pw'+id).value='';alert('تم تغيير الرقم السري ✓ سلّمه للموظف')}
+async function addStaff(){
+  const name=val('nn'),role=val('nr'),pw=val('np'),br=[...document.querySelectorAll('[data-nb]:checked')].map(x=>+x.value);
+  if(name.length<2)return alert('اكتب اسم الموظف');if(pw.length<8)return alert('الرقم السري 8 خانات على الأقل');
+  if(role=='secretary'&&!br.length)return alert('اختار فرع واحد على الأقل');
+  if(!await fresh())return;
+  let r,j;
+  try{r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+S.at},body:JSON.stringify({name,role,password:pw,branches:br})});j=await r.json()}
+  catch(e){return alert('الشبكة ضعيفة أو الـ Edge Function مش متظبطة')}
+  if(!r.ok||!j.ok)return alert(j&&j.error?j.error:'حصل خطأ، جرّب تاني');
+  alert('تمت إضافة '+name+' ✓\nيدخل من الصفحة الرئيسية /app/ بالاسم والرقم السري ده');await init()}
 function R(){
   const a=$('a');
-  if(!S){a.innerHTML=`<div class="c"><h2>👥 دخول المدير</h2><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%;margin-top:8px" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
+  if(!S){a.innerHTML=`<div class="c"><h2>👥 الموظفون</h2><p class="m">سجّل دخولك من الصفحة الرئيسية الأول.</p><a class="btn" href="/app/">الذهاب للدخول</a></div>`;return}
+  if(ok=='no'){a.innerHTML=`<div class="c"><h2>👥 الموظفون</h2><p class="m">الصفحة دي للمدير بس.</p><a class="btn" href="/app/">رجوع</a></div>`;return}
   if(!ok){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
-  a.innerHTML=`<div class="r" style="margin-bottom:12px"><b>👥 الموظفون والصلاحيات</b><button class="s" onclick="out()">خروج</button></div>
-  <div class="c"><h2>🏷️ حد الخصم للسكرتيرات</h2><div class="r"><input id="pct" type="number" value="${PCT}"><span class="m" style="flex:none">% من إجمالي الفاتورة</span><button class="s p" onclick="savePct()">حفظ</button></div><div class="m" style="margin-top:6px">المدير مالوش حد. اكتب 0 لمنع الخصم تماماً.</div></div>`+
-  ST.map(s=>`<div class="c"><b>${esc(s.name)}</b> <span class="m">${RL[s.role]||''}</span>
-  ${s.role=='secretary'?`<div class="m" style="margin-top:8px">الفروع المسموحة:</div><div class="g">${L.map(b=>`<label class="k"><input type="checkbox" data-u="${s.user_id}" value="${b.id}"${s.branches.includes(b.id)?' checked':''}> ${esc(b.name)}</label>`).join('')}</div><button class="s" onclick="saveBr('${s.user_id}')">حفظ الفروع</button>`:''}
-  <div class="m" style="margin-top:10px">رقم سري جديد (8 خانات على الأقل):</div><div class="r"><input id="pw${s.user_id}" type="text" autocomplete="off"><button class="s p" onclick="savePw('${s.user_id}')">تغيير</button></div></div>`).join('')+
-  `<div class="m">تغيير الرقم السري بيسري على الدخول الجديد، والموظف اللي داخل بالفعل بيفضل داخل لحد ما يخرج أو الجلسة تنتهي.</div>`}
+  const emp=ST.map(s=>`<div class="c" style="${s.active?'':'opacity:.65'}"><div class="row"><b>${esc(s.name)}</b><span class="m">${RL[s.role]||''}${s.active?'':' · موقوف'}</span></div><div class="m">آخر دخول: ${esc(ft(s.last_in))}</div>
+  ${s.role!='owner'?`<div class="r" style="margin-top:8px"><input id="nm${s.user_id}" type="text" value="${esc(s.name)}" style="margin:0"><button class="s" onclick="saveName('${s.user_id}')">حفظ الاسم</button></div>`:''}
+  ${s.role=='secretary'?`<div class="m" style="margin-top:8px">الفروع المسموحة:</div><div class="g">${L.map(b=>`<label class="k"><input type="checkbox" data-u="${s.user_id}" value="${b.id}"${(s.branches||[]).includes(b.id)?' checked':''}> ${esc(b.name)}</label>`).join('')}</div><button class="s" onclick="saveBr('${s.user_id}')">حفظ الفروع</button>`:''}
+  <div class="m" style="margin-top:10px">رقم سري جديد (8 خانات على الأقل):</div><div class="r"><input id="pw${s.user_id}" type="text" autocomplete="off" style="margin:0"><button class="s p" onclick="savePw('${s.user_id}')">تغيير</button></div>
+  ${s.role!='owner'?`<button class="s ${s.active?'bad':''}" style="margin-top:10px;width:100%" onclick="toggle('${s.user_id}',${!s.active})">${s.active?'⛔ إيقاف الحساب':'✅ تفعيل الحساب'}</button>`:''}</div>`).join('');
+  a.innerHTML=`<div class="row" style="margin-bottom:12px"><b>👥 الموظفون والصلاحيات</b><button class="s" onclick="out()">خروج</button></div>
+  <div class="c"><h2>🏷️ حد الخصم للسكرتيرات</h2><div class="r"><input id="pct" type="number" value="${PCT}" style="margin:0"><span class="m" style="flex:none">% من إجمالي الفاتورة</span><button class="s p" onclick="savePct()">حفظ</button></div><div class="m" style="margin-top:6px">المدير مالوش حد. اكتب 0 لمنع الخصم تماماً.</div></div>
+  <div class="c"><h2>➕ إضافة موظف جديد</h2>
+  <input id="nn" type="text" placeholder="الاسم زي ما هيظهر في قايمة الدخول (مثلاً: سكرتيرة نوب طريف 2)">
+  <select id="nr" onchange="$('nbw').style.display=this.value=='secretary'?'':'none'"><option value="secretary">سكرتيرة</option><option value="warehouse">أمين مخزن</option></select>
+  <div id="nbw"><div class="m">الفروع:</div><div class="g">${L.map(b=>`<label class="k"><input type="checkbox" data-nb value="${b.id}"> ${esc(b.name)}</label>`).join('')}</div></div>
+  <input id="np" type="text" autocomplete="off" placeholder="الرقم السري (8 خانات على الأقل)">
+  <button class="p" style="width:100%" onclick="addStaff()">إضافة</button>
+  <div class="m" style="margin-top:6px">الاسم بيظهر لأي حد يفتح صفحة الدخول، فاستخدم مسمى وظيفي مش اسم شخصي.</div></div>`+emp+
+  `<div class="m">الموظف بيدخل من الصفحة الرئيسية /app/. الإيقاف بيمنعه من كل حاجة، وسجلّه القديم بيفضل.</div>`}
 if(S)init();else R();
 </script></body></html>
