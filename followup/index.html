@@ -20,9 +20,10 @@ label.k{display:flex;align-items:center;gap:8px;margin:6px 0}
 <script>
 const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
 const LINK='booking-iota-six.vercel.app';
-const NUT_DAYS=7;
+const NUT_DAYS=7,PHY_DAYS=2;
 const USERS=[['manager@example.com','المدير'],['nob@example.com','سكرتيرة نوب طريف'],['abuqaramit@example.com','سكرتيرة أبو قراميط'],['kafrsaad@example.com','سكرتيرة الحجايزة وغزالة']];
-const DEF='أهلاً {الاسم} 🌿\nبنطمّن عليك من مركز وي كير فرع {الفرع}.\nميعاد متابعتك ({الخدمة}) المفروض يكون يوم {اليوم} {التاريخ}.\nتقدر تحجز من اللينك: {الرابط}\nأو تتصل بالفرع على {الرقم}، أو تيجي مباشرة.\nبالشفا إن شاء الله 💚';
+const RN={nutrition:'متابعة التغذية',physio:'جلسة العلاج الطبيعي'};
+const DEF='أهلاً {الاسم} 🌿\nشكراً إنك زرتنا في مركز وي كير فرع {الفرع}.\nميعادك الجاي ({الخدمة}) يوم {اليوم} {التاريخ}.\nتقدر تحجز من اللينك: {الرابط}\nأو تتصل بالفرع على {الرقم}، أو تيجي مباشرة.\nبالشفا إن شاء الله 💚';
 const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const $=i=>document.getElementById(i),val=i=>$(i).value.trim(),pad=n=>String(n).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,18 +35,17 @@ const dg=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d
 const k10=p=>dg(p).slice(-10);
 const wa=p=>{let n=dg(p);if(n.length<10)return '';if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='20'+n.slice(1);else if(n.length==10)n='20'+n;return n};
 const PH=n=>/نوب/.test(n)?'01016852077':/أبو/.test(n)?'01556995454':/(حجايز|غزال)/.test(n)?'01152451896':'';
-const rs=a=>a.resource||(/تغذية/.test(a.service)?'nutrition':'physio');
+const rs=a=>a.resource||(/تغذية/.test(a.service||'')?'nutrition':'physio');
 const today=()=>iso(nowC());
-let S=null,me=null,L=[],HR=[],D=null,SENT=new Set(),tpl='',st={d:addD(today(),1),b:'all',od:true};
+let S=null,me=null,L=[],HR=[],D=null,SENT=new Set(),tpl='',st={d:addD(today(),1),b:'all',od:true},CUR=[],tm;
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 try{tpl=localStorage.getItem('futpl')||''}catch(e){}tpl=tpl||DEF;
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
-async function tok(g,x){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
+async function tok(g,x){try{const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}catch(e){return false}}
 async function api(p,o={}){
   if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
-  const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
-  if(r.status==401){out();return}
-  const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}
+  try{const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+    if(r.status==401){out();return}const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}catch(e){return{ok:false,net:true,d:null}}}
 function out(){S=null;me=null;D=null;sv();R()}
 async function login(){if(await tok('password',{email:val('u'),password:val('p')}))init();else $('er').textContent='الرقم السري غير صحيح'}
 async function init(){
@@ -55,29 +55,37 @@ async function init(){
   L=me.role=='owner'?b.d:b.d.filter(x=>me.branches.includes(x.id));HR=h.d;st.b=L.length>1?'all':L[0].id;await load()}
 async function load(){
   D=null;R();const t=today(),since=addD(t,-60),e=encodeURIComponent;
-  const [d,f,s]=await Promise.all([
+  const [d,f,s,iv,ps]=await Promise.all([
     api('appointments?select=patient_name,phone,branch_id,resource,service,date&status=eq.'+e('تم')+'&date=gte.'+since+'&order=date.desc&limit=1000'),
     api('appointments?select=phone,resource,service,date&status=eq.'+e('محجوز')+'&date=gte.'+t+'&limit=1000'),
-    api('followup_sent?select=*&due=gte.'+since)]);
-  if(!d||!f||!s)return;if(!d.ok||!f.ok||!s.ok){alert('حصل خطأ، اتأكد إنك شغّلت كود SQL');return}
-  SENT=new Set(s.d.map(x=>x.patient_key+'|'+x.resource+'|'+x.due));D={done:d.d,fut:new Set(f.d.map(x=>k10(x.phone)+'|'+rs(x)))};R()}
+    api('followup_sent?select=*&due=gte.'+since),
+    api('invoices?select=patient_name,branch_id,date,patients(phone),invoice_lines(kind,name)&date=gte.'+since+'&order=date.desc&limit=1000'),
+    api('package_sessions?select=created_at,branch_id,patient_packages(patients(name,phone))&created_at=gte.'+since+'T00:00:00&limit=1000')]);
+  if(!d||!f||!s||!iv)return;
+  if(!d.ok||!f.ok||!s.ok||!iv.ok){alert(d.net||iv.net?'الشبكة ضعيفة، جرّب تاني':'حصل خطأ، اتأكد إنك شغّلت كود SQL');D={ev:[],fut:new Set()};R();return}
+  const ev=[];
+  d.d.forEach(a=>ev.push({name:a.patient_name,phone:a.phone,branch_id:a.branch_id,r:rs(a),date:a.date}));
+  iv.d.forEach(i=>{const ph=i.patients&&i.patients.phone;(i.invoice_lines||[]).forEach(l=>{if(l.kind!='service')return;const r=/تغذي/.test(l.name)?'nutrition':/(علاج|جلسة|باكج)/.test(l.name)?'physio':null;if(r)ev.push({name:i.patient_name,phone:ph,branch_id:i.branch_id,r,date:i.date})})});
+  if(ps&&ps.ok)ps.d.forEach(z=>{const p=z.patient_packages&&z.patient_packages.patients;if(p)ev.push({name:p.name,phone:p.phone,branch_id:z.branch_id,r:'physio',date:new Date(z.created_at).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})})});
+  ev.sort((a,b)=>b.date.localeCompare(a.date));
+  SENT=new Set(s.d.map(x=>x.patient_key+'|'+x.resource+'|'+x.due));
+  D={ev,fut:new Set(f.d.map(x=>k10(x.phone)+'|'+rs(x)))};R()}
 const bn=id=>(L.find(b=>b.id==id)||{}).name||'';
 const isOpen=(b,s)=>HR.some(h=>h.branch_id==b&&h.dow==dow(s));
 function snap(b,s){for(let i=0;i<=14;i++){const x=addD(s,i);if(isOpen(b,x))return x}return null}
 function compute(){
   const seen=new Set(),o=[];
-  for(const a of D.done){
-    const key=k10(a.phone);if(key.length<10)continue;const r=rs(a),kk=key+'|'+r;if(seen.has(kk))continue;seen.add(kk);
+  for(const a of D.ev){
+    const key=k10(a.phone);if(key.length<10)continue;const kk=key+'|'+a.r;if(seen.has(kk))continue;seen.add(kk);
     if(!L.some(b=>b.id==a.branch_id))continue;if(st.b!='all'&&a.branch_id!=st.b)continue;
     if(D.fut.has(kk))continue;
-    const due=r=='nutrition'?snap(a.branch_id,addD(a.date,NUT_DAYS)):snap(a.branch_id,addD(a.date,1));if(!due)continue;
+    const due=snap(a.branch_id,addD(a.date,a.r=='nutrition'?NUT_DAYS:PHY_DAYS));if(!due)continue;
     const T=st.d,hit=due==T||(st.od&&due<T&&due>=addD(T,-30));if(!hit)continue;
     const sug=due>=T?due:snap(a.branch_id,T);if(!sug)continue;
-    o.push({...a,key,r,due,sug,sent:SENT.has(key+'|'+r+'|'+due)})}
+    o.push({patient_name:a.name,phone:a.phone,branch_id:a.branch_id,date:a.date,key,r:a.r,due,sug,sent:SENT.has(key+'|'+a.r+'|'+due)})}
   return o.sort((x,y)=>x.branch_id-y.branch_id||x.due.localeCompare(y.due))}
 const rep=(s,k,v)=>s.split('{'+k+'}').join(v);
-function msg(i){let s=tpl;[['الاسم',i.patient_name],['الفرع',bn(i.branch_id)],['الخدمة',i.service],['اليوم',DN[dow(i.sug)]],['التاريخ',i.sug.slice(5)],['الرابط',LINK],['الرقم',PH(bn(i.branch_id))]].forEach(([k,v])=>s=rep(s,k,v));return s}
-let CUR=[];
+function msg(i){let s=tpl;[['الاسم',i.patient_name],['الفرع',bn(i.branch_id)],['الخدمة',RN[i.r]],['اليوم',DN[dow(i.sug)]],['التاريخ',i.sug.slice(5)],['الرابط',LINK],['الرقم',PH(bn(i.branch_id))]].forEach(([k,v])=>s=rep(s,k,v));return s}
 async function send(n){
   const i=CUR[n];if(!i)return;const w=wa(i.phone);if(!w)return alert('مفيش رقم موبايل صحيح');
   window.open('https://wa.me/'+w+'?text='+encodeURIComponent(msg(i)),'_blank');
@@ -91,17 +99,17 @@ function R(){
   if(!S){a.innerHTML=`<div class="c"><h2>📣 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
   if(!me){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
   const hd=`<div class="r" style="margin-bottom:12px"><b>📣 متابعة الحالات</b><button class="s" onclick="out()">خروج</button></div>
-  <div class="c"><div class="m">اليوم المستهدف للمتابعة</div><div class="r"><input type="date" value="${st.d}" onchange="st.d=this.value;R()" style="margin:0"><button class="s" onclick="st.d=today();R()">النهارده</button><button class="s" onclick="st.d=addD(today(),1);R()">بكرة</button></div>
+  <div class="c"><div class="m">اليوم اللي عايز تبعت متابعته</div><div class="r"><input type="date" value="${st.d}" onchange="st.d=this.value;R()" style="margin:0"><button class="s" onclick="st.d=today();R()">النهارده</button><button class="s" onclick="st.d=addD(today(),1);R()">بكرة</button></div>
   ${L.length>1?`<select onchange="st.b=this.value=='all'?'all':+this.value;R()" style="margin-top:8px"><option value="all">كل الفروع</option>${L.map(b=>`<option value="${b.id}"${b.id==st.b?' selected':''}>${esc(b.name)}</option>`).join('')}</select>`:''}
   <label class="k"><input type="checkbox" ${st.od?'checked':''} onchange="st.od=this.checked;R()"> ضم المتأخرين (فاتتهم المتابعة في آخر 30 يوم)</label></div>`;
   if(!D){a.innerHTML=hd+'<div class="m">جاري التحميل...</div>';return}
   CUR=compute();const sent=CUR.filter(x=>x.sent).length,tot=CUR.length;
-  const row=(i,n)=>`<div class="i"><div>${esc(i.patient_name)}<div class="m">${i.r=='nutrition'?'تغذية':'علاج طبيعي'} · آخر زيارة ${esc(i.date.slice(5))} · ${i.due<st.d?'متأخر، ':''}المتابعة ${DN[dow(i.due)]} ${esc(i.due.slice(5))}</div></div><button class="s ${i.sent?'':'p'}" onclick="send(${n})">${i.sent?'اتبعتت ✓':'واتساب'}</button></div>`;
+  const row=(i,n)=>`<div class="i"><div>${esc(i.patient_name)}<div class="m">${RN[i.r]} · آخر زيارة ${esc(i.date.slice(5))} · ${i.due<st.d?'متأخر، ':''}الميعاد ${DN[dow(i.due)]} ${esc(i.due.slice(5))}</div></div><button class="s ${i.sent?'':'p'}" onclick="send(${n})">${i.sent?'اتبعتت ✓':'واتساب'}</button></div>`;
   const grp=L.filter(b=>CUR.some(x=>x.branch_id==b.id)).map(b=>`<h2 style="margin-top:12px">${esc(b.name)}</h2>${CUR.map((x,n)=>x.branch_id==b.id?row(x,n):'').join('')}`).join('');
   a.innerHTML=hd+`<div class="c"><div class="m">حالات محتاجة متابعة</div><div class="big ${tot&&sent==tot?'ok':''}">${sent} من ${tot}</div><div class="bar"><i style="width:${tot?Math.round(sent/tot*100):0}%"></i></div>
   <button class="p" style="width:100%" onclick="nextOne()">▶ ابعت اللي بعده</button></div>
-  <div class="c">${grp||'<div class="m">مفيش حالات محتاجة متابعة في اليوم ده. اتأكد إن السكرتيرة بتضغط "تم" على الحجز لما الحالة تيجي.</div>'}</div>
+  <div class="c">${grp||'<div class="m">مفيش حالات محتاجة متابعة في اليوم ده. الحالة بتظهر لما تتسجل لها فاتورة برقم موبايل، وتختفي لو عندها حجز قادم.</div>'}</div>
   <details class="c"><summary>تعديل نص الرسالة</summary><textarea id="tp" rows="7" style="margin-top:8px">${esc(tpl)}</textarea><div class="m">المتغيرات: {الاسم} {الفرع} {الخدمة} {اليوم} {التاريخ} {الرابط} {الرقم}</div><div class="r" style="margin-top:8px"><button class="s p" onclick="saveTpl()">حفظ</button><button class="s" onclick="resetTpl()">الأصلي</button></div></details>
-  <div class="m" style="margin:0 4px 12px">التغذية: بعد ${NUT_DAYS} أيام من آخر زيارة. العلاج الطبيعي: أول يوم شغال في الفرع بعد آخر جلسة. الأيام بتتظبط على مواعيد فرع الحالة.</div>`}
+  <div class="m" style="margin:0 4px 12px">التغذية: بعد ${NUT_DAYS} أيام (نفس اليوم الأسبوع اللي بعده). العلاج الطبيعي: بعد ${PHY_DAYS} يومين (يوم بعد يوم)، وبتتظبط على أيام الفرع. بيتحسب من الفواتير ومن الحجوزات اللي حالتها "تم".</div>`}
 if(S)init();else R();
 </script></body></html>
