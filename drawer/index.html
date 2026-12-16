@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>جرد الدرج</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--ok:#1e8a4c;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--ok:#4cc27f;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:44px}
+input,select{width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+a.btn{display:block;text-align:center;background:var(--ac);color:var(--ot);border-radius:8px;padding:11px;text-decoration:none}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.i{padding:8px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}.big{font-size:22px;font-weight:700}
+.s{min-height:34px;padding:4px 10px;font-size:13px;flex:none}
+.lbl{color:var(--mu);font-size:13px;margin:2px 0 4px}
+</style></head><body><main id="a"></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim(),pad=n=>String(n).padStart(2,'0');
+const N=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fm=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج';
+const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const uid=()=>{try{return JSON.parse(atob(S.at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}};
+let S=null,me=null,L=[],D=null,st={d:iso(nowC()),b:null,busy:false};
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,x){try{const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}catch(e){return false}}
+async function api(p,o={}){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
+  try{const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+    if(r.status==401){out();return}const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}catch(e){return{ok:false,net:true,d:null}}}
+function out(){S=null;me=null;D=null;sv();R()}
+const bn=id=>(L.find(b=>b.id==id)||{}).name||'';
+async function init(){
+  const [m,b]=await Promise.all([api('staff?select=*&user_id=eq.'+uid()),api('branches?select=*&order=id')]);if(!m||!b)return;
+  me=m.d&&m.d[0];if(!me||me.role=='warehouse'){me={role:'x'};R();return}
+  L=me.role=='owner'?b.d:b.d.filter(x=>me.branches.includes(x.id));st.b=L[0].id;await load()}
+async function load(){
+  D=null;R();const b=st.b,d=st.d,mo=d.slice(0,7)+'-01';
+  const r=await Promise.all([
+    api('invoice_payments?select=amount&branch_id=eq.'+b+'&paid_on=eq.'+d+'&src=neq.credit'),
+    api('drawer_counts?select=*&branch_id=eq.'+b+'&date=eq.'+d),
+    api('drawer_counts?select=*&branch_id=eq.'+b+'&date=lt.'+d+'&order=date.desc&limit=1'),
+    api('drawer_counts?select=*&branch_id=eq.'+b+'&order=date.desc&limit=30'),
+    me.role=='owner'?api('drawer_counts?select=branch_id,diff&date=gte.'+mo):Promise.resolve({ok:true,d:[]})]);
+  if(r.some(x=>!x))return;
+  if(r.some(x=>!x.ok)){alert(r.some(x=>x.net)?'الشبكة ضعيفة، جرّب تاني':'شغّل كود SQL الأول');D={rc:0,rec:null,prev:null,h:[],mo:[]};R();return}
+  D={rc:r[0].d.reduce((x,p)=>x+ +p.amount,0),rec:r[1].d[0]||null,prev:r[2].d[0]||null,h:r[3].d,mo:r[4].d};R()}
+function calcD(){
+  const o=+N(val('do'))||0,p=+N(val('dp'))||0,c=val('dc'),ex=o+D.rc-p;
+  $('ex').textContent=fm(ex);
+  if(c===''){$('df').textContent='—';$('df').className='big';return}
+  const df=+N(c)-ex;$('df').textContent=df==0?'مظبوط ✓':(df<0?'عجز '+fm(-df):'زيادة '+fm(df));$('df').className='big '+(df==0?'ok':'bad')}
+async function save(){
+  if(st.busy)return;const c=val('dc');if(c==='')return alert('اكتب الكاش اللي عدّيته');
+  st.busy=true;
+  const r=await api('rpc/save_drawer',{method:'POST',body:JSON.stringify({p_branch:st.b,p_date:st.d,p_opening:+N(val('do'))||0,p_paid_out:+N(val('dp'))||0,p_counted:+N(c),p_handed:+N(val('dh'))||0,p_note:val('dn')||null})});
+  st.busy=false;if(!r)return;
+  if(r.net)return alert('الشبكة ضعيفة، جرّب تاني');
+  if(!String(r.d).startsWith('ok:'))return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
+  const df=+String(r.d).slice(3);alert(df==0?'الدرج مظبوط ✓':(df<0?'عجز '+fm(-df):'زيادة '+fm(df))+' — اتسجّل');await load()}
+const dl=x=>{const d=+x.diff;return d==0?'<b class="ok">مظبوط</b>':d<0?'<b class="bad">عجز '+fm(-d)+'</b>':'<b>زيادة '+fm(d)+'</b>'};
+function R(){
+  const a=$('a');
+  if(!S){a.innerHTML=`<div class="c"><h2>🗄️ جرد الدرج</h2><p class="m">سجّل دخولك من الصفحة الرئيسية الأول.</p><a class="btn" href="/app/">الذهاب للدخول</a></div>`;return}
+  if(!me){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
+  if(me.role=='x'){a.innerHTML=`<div class="c"><p class="m">غير مسموح.</p><a class="btn" href="/app/">رجوع</a></div>`;return}
+  const own=me.role=='owner',hd=`<div class="r" style="margin-bottom:12px"><b>🗄️ جرد الدرج</b><button class="s" onclick="out()">خروج</button></div>
+  <div class="c"><div class="r">${L.length>1?`<select onchange="st.b=+this.value;load()" style="margin:0">${L.map(b=>`<option value="${b.id}"${b.id==st.b?' selected':''}>${esc(b.name)}</option>`).join('')}</select>`:`<b>${esc(bn(st.b))}</b>`}
+  ${own?`<input type="date" value="${st.d}" onchange="st.d=this.value;load()" style="margin:0">`:`<span class="m">${DN[new Date(st.d+'T00:00').getDay()]} ${esc(st.d)}</span>`}</div></div>`;
+  if(!D){a.innerHTML=hd+'<div class="m">جاري التحميل...</div>';return}
+  const rec=D.rec,v={o:rec?rec.opening:(D.prev?D.prev.left_amt:0),p:rec?rec.paid_out:'',c:rec?rec.counted:'',h:rec?rec.handed:'',n:rec?(rec.note||''):''};
+  const sm={};D.mo.forEach(x=>{const z=sm[x.branch_id]=sm[x.branch_id]||{s:0,o:0,n:0};z.n++;if(+x.diff<0)z.s+=-x.diff;else z.o+=+x.diff});
+  a.innerHTML=hd+`<div class="c"><h2>${rec?'جرد اليوم اتسجّل (ممكن تعدّله)':'جرد اليوم'}</h2>
+  <div class="lbl">كاش اليوم الفعلي من الفواتير (بيتحسب لوحده)</div><div class="big ok">${fm(D.rc)}</div>
+  <div class="lbl" style="margin-top:8px">فكة أول اليوم${D.prev&&!rec?' (من جرد '+esc(D.prev.date)+')':''}</div><input id="do" type="number" value="${esc(v.o)}" oninput="calcD()">
+  <div class="lbl">مصروفات دفعتها من الدرج النهارده</div><input id="dp" type="number" value="${esc(v.p)}" placeholder="0" oninput="calcD()">
+  <div class="r" style="margin:4px 0 8px"><div><div class="lbl">المفروض يبقى في الدرج</div><div class="big" id="ex"></div></div><div><div class="lbl">الفرق</div><div class="big" id="df">—</div></div></div>
+  <div class="lbl">الكاش اللي عدّيته في الدرج دلوقتي</div><input id="dc" type="number" value="${esc(v.c)}" placeholder="اكتب اللي عدّيته" oninput="calcD()">
+  <div class="lbl">المبلغ اللي هتسلّمه للمدير (اختياري)</div><input id="dh" type="number" value="${esc(v.h)}" placeholder="0">
+  <input id="dn" placeholder="ملاحظة (اختياري)" value="${esc(v.n)}">
+  <button class="p" style="width:100%" ${st.busy?'disabled':''} onclick="save()">${rec?'تحديث الجرد':'حفظ الجرد'}</button>
+  <div class="m" style="margin-top:6px">اللي هيفضل في الدرج بعد التسليم بيبقى فكة بكرة. المصروفات اللي دفعتها من الدرج لازم المدير يسجّلها في صفحته، هنا بتأثر على الجرد بس.</div></div>
+  ${own&&Object.keys(sm).length?`<div class="c"><h2>الشهر ده (كل الفروع)</h2>${Object.entries(sm).map(([id,z])=>`<div class="i"><span>${esc(bn(id))} <span class="m">${z.n} جرد</span></span><span>${z.s?'<b class="bad">عجز '+fm(z.s)+'</b> ':''}${z.o?'زيادة '+fm(z.o):''}${!z.s&&!z.o?'<b class="ok">مظبوط</b>':''}</span></div>`).join('')}</div>`:''}
+  <div class="c"><h2>آخر الجرد في ${esc(bn(st.b))}</h2>${D.h.map(x=>`<div class="i"><div>${DN[new Date(x.date+'T00:00').getDay()]} ${esc(x.date.slice(5))}<div class="m">عدّ ${fm(x.counted)} · المفروض ${fm(x.expected)}${+x.handed?' · سُلّم '+fm(x.handed):''}</div></div>${dl(x)}</div>`).join('')||'<div class="m">لسه مفيش جرد</div>'}</div>`;
+  calcD()}
+if(S)init();else R();
+</script></body></html>
