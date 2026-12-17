@@ -22,7 +22,9 @@ const KL={purchase:'توريد',transfer:'نقل',void:'إلغاء فاتورة'
 const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true});
-let S=null,me=null,L=[],M=[],ST={},CO={},MV=[];
+let S=null,me=null,L=[],M=[],ST={},CO={},MV=[],SL=[];
+let SORT='name',SPER='30';
+try{SORT=localStorage.getItem('stsort')||'name';SPER=localStorage.getItem('stper')||'30'}catch(e){}
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
 async function tok(g,b){const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}
@@ -39,8 +41,8 @@ async function init(){
   const m=await api('staff?select=*');if(!m)return;
   me=m.d&&m.d[0];if(!me){alert('الحساب غير مفعّل');return out()}
   me.adm=me.role!='secretary';
-  const [b,md,sk]=await Promise.all([api('branches?select=*&order=id'),api('meds?select=*&active=eq.true&order=name'),api('stock?select=*')]);
-  if(!b||!md||!sk)return;L=b.d;M=md.d;ST={};sk.d.forEach(r=>{(ST[r.med_id]=ST[r.med_id]||{})[r.loc]=r.qty});
+  const [b,md,sk,sl]=await Promise.all([api('branches?select=*&order=id'),api('meds?select=*&active=eq.true&order=name'),api('stock?select=*'),api('invoice_lines?select=med_id,qty,invoices(date)&kind=eq.med&limit=10000')]);
+  if(!b||!md||!sk)return;L=b.d;M=md.d;SL=sl&&sl.ok&&Array.isArray(sl.d)?sl.d:[];ST={};sk.d.forEach(r=>{(ST[r.med_id]=ST[r.med_id]||{})[r.loc]=r.qty});
   if(me.adm){const [c,mv]=await Promise.all([api('med_costs?select=*'),api('stock_moves?select=*&order=created_at.desc&limit=20')]);if(!c||!mv)return;CO={};c.d.forEach(r=>CO[r.med_id]=r.cost);MV=mv.d}
   R()}
 async function rpc(f,b){const r=await api('rpc/'+f,{method:'POST',body:JSON.stringify(b)});if(!r)return;if(r.d!=='ok')alert(r.ok?r.d:'حصل خطأ، جرّب تاني');await init()}
@@ -76,17 +78,61 @@ async function del(id){
   else alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
   init()}
 const lo=sel=>[[0,'المخزن']].concat(L.map(b=>[b.id,b.name])).map(([v,t])=>`<option value="${v}"${v==sel?' selected':''}>${esc(t)}</option>`).join('');
+const SORTS=[
+['name','الاسم (أ ← ي)',0],
+['qty_asc','الكمية: الأقل أولاً',0],['qty_desc','الكمية: الأكثر أولاً',0],
+['price_desc','السعر: الأغلى أولاً',0],['price_asc','السعر: الأرخص أولاً',0],
+['add_desc','الأحدث إضافة',0],['add_asc','الأقدم إضافة',0],
+['profit_desc','الربح للقطعة: الأعلى',1],['profit_asc','الربح للقطعة: الأقل',1],
+['margin_desc','نسبة الربح: الأعلى',1],['margin_asc','نسبة الربح: الأقل',1],
+['sold_desc','الأكثر مبيعاً',0],['sold_asc','الأقل مبيعاً',0]];
+const pad2=n=>String(n).padStart(2,'0');
+function cutDate(){if(SPER=='all')return '';const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));d.setDate(d.getDate()-(+SPER));return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+let SOLD={};
+function calcSold(){const c=cutDate();SOLD={};SL.forEach(x=>{const dt=x.invoices&&x.invoices.date;if(c&&(!dt||dt<c))return;SOLD[x.med_id]=(SOLD[x.med_id]||0)+(+x.qty||0)})}
+const tq=id=>(me.adm?[0].concat(L.map(b=>b.id)):me.branches).reduce((s,l)=>s+q(id,l),0);
+const prof=m=>(+m.price||0)-(+CO[m.id]||0);
+const marg=m=>(+m.price>0)?prof(m)/(+m.price)*100:0;
+function keyOf(m){
+  const k=SORT.split('_')[0];
+  if(k=='qty')return tq(m.id);
+  if(k=='price')return +m.price||0;
+  if(k=='add')return m.created_at||'';
+  if(k=='profit')return prof(m);
+  if(k=='margin')return marg(m);
+  if(k=='sold')return SOLD[m.id]||0;
+  return 0}
+function sortList(list){
+  const dir=SORT.endsWith('_desc')?-1:1,k=SORT.split('_')[0];
+  if(SORT=='name'||!['qty','price','add','profit','margin','sold'].includes(k))return list.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  return list.slice().sort((a,b)=>{const x=keyOf(a),y=keyOf(b);const c=x<y?-1:x>y?1:0;return c?c*dir:a.name.localeCompare(b.name,'ar')})}
+function metric(m){
+  const k=SORT.split('_')[0];
+  if(k=='qty')return 'إجمالي الكمية: '+tq(m.id);
+  if(k=='add')return m.created_at?'أضيف: '+m.created_at.slice(0,10):'تاريخ الإضافة غير مسجّل';
+  if(k=='profit')return 'ربح القطعة: '+prof(m).toFixed(2)+' ج';
+  if(k=='margin')return 'نسبة الربح: '+marg(m).toFixed(1)+'%';
+  if(k=='sold')return 'اتباع '+(SOLD[m.id]||0)+' قطعة'+(SPER=='all'?'':' في آخر '+SPER+' يوم');
+  return ''}
+function setSort(v){SORT=v;try{localStorage.setItem('stsort',v)}catch(e){}R()}
+function setPer(v){SPER=v;try{localStorage.setItem('stper',v)}catch(e){}R()}
+function sortBar(){
+  const opts=SORTS.filter(s=>me.adm||!s[2]).map(s=>`<option value="${s[0]}"${s[0]==SORT?' selected':''}>${s[1]}</option>`).join('');
+  const sold=SORT.startsWith('sold');
+  const noDate=SORT.startsWith('add')&&M.length&&!M.some(m=>m.created_at);
+  return `<div class="r" style="margin-bottom:8px"><select onchange="setSort(this.value)" style="margin:0"><option value="" disabled>ترتيب حسب...</option>${opts}</select>${sold?`<select onchange="setPer(this.value)" style="margin:0;flex:none;width:120px"><option value="7"${SPER=='7'?' selected':''}>7 أيام</option><option value="30"${SPER=='30'?' selected':''}>30 يوم</option><option value="90"${SPER=='90'?' selected':''}>90 يوم</option><option value="all"${SPER=='all'?' selected':''}>الكل</option></select>`:''}</div>${noDate?'<div class="m bad" style="margin-bottom:8px">ترتيب الأحدث محتاج تشغّل كود SQL الخاص بتاريخ الإضافة.</div>':''}`}
 function R(){
   const a=$('a');
   if(!S){a.innerHTML=`<div class="c"><h2>📦 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
   if(!me){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
   const hd=`<div class="r" style="margin-bottom:12px"><b>📦 ${esc(me.name)}</b><button class="s" style="flex:none" onclick="out()">خروج</button></div>`;
   if(!me.adm){
-    const mine=M.filter(m=>me.branches.some(l=>q(m.id,l)>0));
-    a.innerHTML=hd+`<div class="c"><h2>الأدوية المتاحة في فرعك</h2>${mine.map(m=>`<div class="i"><div>${esc(m.name)} <span class="m">· ${m.price} ج</span></div><div class="m">${me.branches.map(l=>esc(LN(l))+': '+q(m.id,l)).join(' · ')}</div></div>`).join('')||'<div class="m">لا توجد أدوية في فرعك</div>'}</div>`;return}
-  const def=L.length?L[0].id:0;
+    calcSold();if(!me.adm&&SORT.match(/^(profit|margin)/))SORT='name';
+    const mine=sortList(M.filter(m=>me.branches.some(l=>q(m.id,l)>0)));
+    a.innerHTML=hd+`<div class="c"><h2>الأدوية المتاحة في فرعك</h2>${sortBar()}${mine.map(m=>`<div class="i"><div>${esc(m.name)} <span class="m">· ${m.price} ج</span></div><div class="m">${me.branches.map(l=>esc(LN(l))+': '+q(m.id,l)).join(' · ')}</div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}</div>`).join('')||'<div class="m">لا توجد أدوية في فرعك</div>'}</div>`;return}
+  const def=L.length?L[0].id:0;calcSold();const MS=sortList(M);
   a.innerHTML=hd+`<div class="c"><h2>دواء جديد في المخزن</h2><input id="mn" placeholder="اسم الدواء"><div class="r"><input id="mc" type="number" placeholder="سعر الشراء"><input id="mp" type="number" placeholder="سعر البيع"></div><input id="mq" type="number" placeholder="الكمية"><button class="p" style="width:100%" onclick="newMed()">إضافة</button></div>
-  <div class="c"><h2>الأدوية (${M.length})</h2>${M.map(m=>{const w=q(m.id,0);return `<div class="i"><div class="r" style="justify-content:space-between"><b>${esc(m.name)}</b><span class="m" style="text-align:left">شراء ${CO[m.id]??0} · بيع ${m.price}</span></div>
+  <div class="c"><h2>الأدوية (${M.length})</h2>${sortBar()}${MS.map(m=>{const w=q(m.id,0);return `<div class="i"><div class="r" style="justify-content:space-between"><b>${esc(m.name)}</b><span class="m" style="text-align:left">شراء ${CO[m.id]??0} · بيع ${m.price}</span></div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}
   <div class="m" style="margin:4px 0"><b class="${w<5?'bad':''}">المخزن: ${w}</b>${L.map(b=>' · '+esc(b.name)+': '+q(m.id,b.id)).join('')}</div>
   <div class="r"><button class="s" onclick="inb('${m.id}')">+ توريد</button><button class="s" onclick="pr('${m.id}')">تعديل السعر</button></div>
   <div class="r" style="margin-top:6px"><button class="s" onclick="rn('${m.id}')">✏️ تعديل الاسم</button><button class="s bad" onclick="del('${m.id}')">🗑️ حذف</button></div>
