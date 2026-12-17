@@ -12,6 +12,7 @@ button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 a.t{display:flex;flex-direction:column;gap:2px;padding:14px 12px;background:var(--cd);border:1px solid var(--bd);border-top:4px solid var(--ac);border-radius:12px;color:var(--fg);text-decoration:none;min-height:92px}
 a.t.pv{border-top-color:var(--gr)}
+a.t.dg{border-top-color:var(--bad)}
 a.t .ic{font-size:26px;line-height:1.1}
 a.t b{font-size:15px}
 a.t small{color:var(--mu);font-size:12px}
@@ -71,6 +72,7 @@ const T={
  ap:['/staff/','📅','المواعيد','حجز ومتابعة اليوم'],
  rm:['/remind/','🔔','التذكيرات','رسائل واتساب لبكرة'],
  fu:['/followup/','📣','متابعة الحالات','رسائل للحالات اللي جه ميعاد متابعتها'],
+ mk:['/marketing/','📢','التسويق','المنقطعين ورسائل وتقييمات'],
  pt:['/patient/','🗂️','ملفات المرضى','الكود والوزن والتمارين'],
  bl:['/bills/','🧾','الفواتير','بيع ومرتجع'],
  pk:['/packages/','🎟️','الباكجات','رصيد الجلسات'],
@@ -83,10 +85,11 @@ const T={
  se:['/settings/','⚙️','الإعدادات','مواعيد وأسعار وسعة'],
  tm:['/team/','👥','الموظفون','إضافة وصلاحيات وأرقام سرية'],
  bk:['/backup/','💾','نسخة احتياطية','حمّل بياناتك'],
+ rs:['/reset/','♻️','ضبط المصنع','مسح البيانات والإبقاء على الأساس','dg'],
  pe:['/personal/','💳','حساباتي','خاص بيك','pv']};
 const ROLE={
- owner:[['يومك',['ap','rm','fu','bl','cl','dr']],['المرضى والمخزن',['pt','pk','st']],['تقارير وإدارة',['sm','ow','au','se','tm','bk']],['خاص',['pe']]],
- secretary:[['',['ap','rm','fu','pt','bl','pk','st','cl','dr']]],
+ owner:[['يومك',['ap','rm','fu','bl','cl','dr']],['المرضى والمخزن',['pt','pk','st','mk']],['تقارير وإدارة',['sm','ow','au','se','tm','bk']],['خاص',['pe']],['خطر',['rs']]],
+ secretary:[['',['ap','rm','fu','mk','pt','bl','pk','st','cl','dr']]],
  warehouse:[['',['st']]]};
 function tile(x){
   const [u,ic,ti,sb,pv]=T[x],hot=x=='rm'&&X.rem>0,s=hot?X.rem+' لسه ما اتبعتوش':sb;
