@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مركز وي كير - تقييم زيارتك</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--gr:#5a9a2d;--ot:#fff;--mu:#6b7585}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--gr:#8cc760;--ot:#08242a;--mu:#98a2b3}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px Tahoma,Arial,sans-serif}
+main{max-width:480px;margin:auto;padding:14px}
+.hd{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:10px}.hd img{width:100%;display:block}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px;text-align:center}
+h2{font-size:17px;margin:0 0 10px;color:var(--ac)}
+.st{display:flex;justify-content:center;gap:6px;direction:ltr;margin:10px 0}
+.st button{font-size:38px;line-height:1;background:none;border:0;padding:4px;cursor:pointer;filter:grayscale(1) opacity(.45)}
+.st button.on{filter:none}
+textarea,select,button.p{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;width:100%;margin-top:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac);min-height:46px}
+.m{color:var(--mu);font-size:13px}
+</style></head><body><main id="a" class="m">جاري التحميل...</main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const H={apikey:K,'Content-Type':'application/json'};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let B=[],st={sc:0,b:+(new URLSearchParams(location.search).get('b'))||null,done:false,busy:false};
+async function init(){
+  try{const r=await fetch(U+'/rest/v1/branches?select=id,name&order=id',{headers:H});B=await r.json();if(!Array.isArray(B))throw 0}catch(e){$('a').textContent='حصل خطأ، جرّب تاني';return}
+  R()}
+function pick(n){st.sc=n;R()}
+async function send(){
+  if(st.busy)return;if(!st.sc)return alert('اختار تقييمك بالنجوم');if(!st.b)return alert('اختار الفرع');
+  st.busy=true;R();
+  try{const r=await fetch(U+'/rest/v1/rpc/submit_feedback',{method:'POST',headers:H,body:JSON.stringify({p_branch:st.b,p_score:st.sc,p_comment:($('cm')||{}).value||null})});const j=await r.json();
+    if(j==='ok')st.done=true;else alert(typeof j=='string'?j:'حصل خطأ، جرّب تاني')}catch(e){alert('الشبكة ضعيفة، جرّب تاني')}
+  st.busy=false;R()}
+function R(){
+  const a=$('a');
+  const hd=`<div class="hd"><img src="/logo.png" alt="مركز وي كير" onerror="this.parentNode.innerHTML='<h1 style=&quot;text-align:center&quot;>🏥 مركز وي كير</h1>'"></div>`;
+  if(st.done){a.innerHTML=hd+`<div class="c"><h2>شكراً ليك 💚</h2><div>رأيك بيساعدنا نطوّر خدمتنا. بالشفا إن شاء الله 🌿</div></div>`;return}
+  a.innerHTML=hd+`<div class="c"><h2>إيه رأيك في زيارتك؟</h2>
+  <div class="st">${[1,2,3,4,5].map(n=>`<button class="${n<=st.sc?'on':''}" onclick="pick(${n})">⭐</button>`).join('')}</div>
+  ${st.b?'':`<select onchange="st.b=+this.value;R()"><option value="">اختار الفرع</option>${B.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>`}
+  <textarea id="cm" rows="3" placeholder="تحب تقولنا حاجة؟ (اختياري)"></textarea>
+  <button class="p" ${st.busy?'disabled':''} onclick="send()">${st.busy?'جاري الإرسال...':'إرسال'}</button></div>`}
+init();
+</script></body></html>
