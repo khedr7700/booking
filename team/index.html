@@ -42,7 +42,7 @@ async function init(){
   if(!s.ok){alert(s.net?'الشبكة ضعيفة، جرّب تاني':'شغّل كود SQL الأول');return}
   if(!s.d.length){ok='no';R();return}
   ST=s.d;L=b.d;PCT=p.d&&p.d[0]?+p.d[0].num:10;ok=true;R()}
-async function patch(id,b){const r=await api('staff?user_id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)});if(r&&r.ok){alert('تم ✓');await init()}else alert('حصل خطأ، جرّب تاني')}
+async function patch(id,b){const r=await api('rpc/update_staff_profile',{method:'POST',body:JSON.stringify({p_user:id,p_name:b.name||null,p_branches:b.branches||null})});if(r&&r.d==='ok'){alert('تم ✓');await init()}else alert(r&&r.ok?r.d:'حصل خطأ، جرّب تاني')}
 function saveName(id){const n=val('nm'+id);if(n.length<2)return alert('اكتب الاسم');patch(id,{name:n})}
 function saveBr(id){const b=[...document.querySelectorAll('[data-u="'+id+'"]:checked')].map(x=>+x.value);if(!b.length)return alert('اختار فرع واحد على الأقل');patch(id,{branches:b})}
 async function toggle(id,on){
