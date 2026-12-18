@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>نماذج الموافقة</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--ok:#1e8a4c;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--ok:#4cc27f;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:560px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,select,button,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:42px}
+input,select,textarea{width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+a.btn{display:block;text-align:center;background:var(--ac);color:var(--ot);border-radius:8px;padding:11px;text-decoration:none}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.i{padding:8px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.s{min-height:34px;padding:4px 10px;font-size:13px;flex:none}
+canvas{width:100%;height:170px;background:#fff;border:2px dashed var(--ac);border-radius:10px;touch-action:none;display:block}
+#doc{background:#fff;color:#000;border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+#doc img.lg{width:60%;max-width:220px;display:block;margin:0 auto 8px}
+#doc .bd{white-space:pre-wrap;line-height:1.9;margin:12px 0}
+#doc img.sg{max-width:260px;border-bottom:1px solid #000;display:block}
+@media print{body *{visibility:hidden}#doc,#doc *{visibility:visible}#doc{position:absolute;top:0;left:0;right:0;border:0}.noprint{display:none}}
+</style></head><body><main id="a"></main>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const TPL={
+ gen:['موافقة على الفحص والعلاج','أقر أنا الموقّع أدناه بأنني قرأت هذا النموذج أو قُرئ عليّ، وفهمت محتواه، وأوافق على إجراء الفحص والتقييم وخطة العلاج المقترحة لي في مركز وي كير فرع {الفرع}.\n- تم شرح حالتي وطريقة العلاج والبدائل المتاحة لي بشكل واضح.\n- أدركت أن نتائج العلاج تختلف من شخص لآخر، ولا يوجد ضمان لنتيجة بعينها.\n- أتعهد بإبلاغ المركز بأي أمراض أو حساسية أو أدوية أتناولها أو حمل، وبأي ألم أو أعراض غير معتادة أثناء العلاج أو بعده.\n- يحق لي الاستفسار في أي وقت، ويحق لي إيقاف العلاج.\n- أوافق على حفظ بياناتي الطبية بسرية تامة واستخدامها لأغراض علاجي فقط.'],
+ phy:['موافقة على إجراءات العلاج الطبيعي','أوافق على إجراء التقييم الطبيعي والإجراءات العلاجية المناسبة لحالتي، وقد تشمل: التمارين العلاجية، والعلاج اليدوي والتحريك والتمدد، والأجهزة الكهربية (مثل الموجات فوق الصوتية والتنبيه الكهربي والليزر والحرارة أو البرودة)، والشد أو الدعامات حسب الحالة.\n- شُرحت لي الآثار المحتملة مثل الألم المؤقت أو الإجهاد العضلي أو احمرار الجلد، وكيفية التصرف عند حدوثها.\n- أبلغت المعالج بوجود أي من: جهاز تنظيم ضربات القلب، شرائح أو مسامير معدنية، حمل، أمراض جلدية أو جروح، اضطراب في الإحساس، أمراض القلب أو التجلط (أو صرّحت بعدم وجودها).\n- يحق لي طلب إيقاف أي إجراء في أي وقت.\n- ألتزم بتعليمات التمارين المنزلية والمواعيد قدر الإمكان.'],
+ nut:['موافقة على برنامج التغذية العلاجية','أوافق على الدخول في برنامج التغذية العلاجية بمركز وي كير، وأقر بأن:\n- البرنامج الغذائي مبني على البيانات التي ذكرتها، وأنني أبلغت الأخصائي بأي أمراض مزمنة أو حساسية غذائية أو أدوية أتناولها أو حمل أو رضاعة.\n- النتائج تعتمد على التزامي بالنظام والمتابعة، ولا توجد نتيجة مضمونة.\n- أي أدوية أو مكملات يوصي بها المركز تُستخدم بالجرعات الموصوفة فقط وتحت المتابعة، وأبلغ فوراً عند ظهور أي أعراض جانبية.\n- أوافق على تسجيل الوزن والقياسات والتحاليل ومتابعتها.'],
+ prv:['الموافقة على التصوير واستخدام البيانات','أوافق على:\n- حفظ بياناتي الشخصية والطبية في سجلات المركز واستخدامها لأغراض العلاج والمتابعة والتواصل معي (مثل رسائل التذكير بالمواعيد عبر الواتساب).\n- تصوير حالتي (قبل وبعد) للمتابعة الطبية داخل ملفي فقط.\n- لا يتم نشر أي صور أو بيانات تخصني خارج المركز دون موافقة مكتوبة منفصلة.\n- يحق لي طلب نسخة من بياناتي أو الرجوع عن هذه الموافقة كتابياً.']};
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const fd=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+const uid=()=>{try{return JSON.parse(atob(S.at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}};
+let S=null,me=null,L=[],tm,st={pl:null,p:null,list:[],view:null,tpl:'gen',busy:false},drew=false;
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,x){try{const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}catch(e){return false}}
+async function api(p,o={}){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
+  try{const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+    if(r.status==401){out();return}const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}catch(e){return{ok:false,net:true,d:null}}}
+function out(){S=null;me=null;st={pl:null,p:null,list:[],view:null,tpl:'gen',busy:false};sv();R()}
+const bn=id=>(L.find(b=>b.id==id)||{}).name||'';
+async function init(){
+  const [m,b]=await Promise.all([api('staff?select=*&user_id=eq.'+uid()),api('branches?select=*&order=id')]);if(!m||!b)return;
+  me=m.d&&m.d[0];if(!me||me.role=='warehouse'){me={role:'x'};R();return}
+  L=b.d;R()}
+async function search(q){
+  q=N(q).replace(/[(),*]/g,'').trim();const e=encodeURIComponent(q);
+  const r=await api('patients?select=id,name,phone,code,branch_id&archived=eq.false&order=created_at.desc&limit=25'+(q?'&or=(name.ilike.*'+e+'*,phone.ilike.*'+e+'*,code.ilike.*'+e+'*)':''));
+  if(!r)return;st.pl=r.d||[];if($('pl'))$('pl').innerHTML=plHtml()}
+const dbs=q=>{clearTimeout(tm);tm=setTimeout(()=>search(q),350)};
+const plHtml=()=>(st.pl||[]).map(p=>`<div class="i"><div>${esc(p.name)} <span class="m" style="direction:ltr;display:inline-block">${esc(p.code||'')}</span><div class="m">${esc(p.phone||'')}</div></div><button class="s" onclick="pick('${p.id}')">اختيار</button></div>`).join('')||'<div class="m">لا يوجد مرضى</div>';
+async function pick(id){
+  const p=(st.pl||[]).find(x=>x.id==id);if(!p)return;
+  const r=await api('patient_consents?select=id,kind,signer_name,signer_rel,created_at&patient_id=eq.'+id+'&order=created_at.desc');
+  if(!r)return;if(!r.ok){alert('شغّل كود SQL الأول');return}
+  st.p=p;st.list=r.d;st.view=null;st.tpl='gen';drew=false;R()}
+async function show(id){
+  const r=await api('patient_consents?select=*&id=eq.'+id);if(!r||!r.ok||!r.d[0])return alert('حصل خطأ، جرّب تاني');
+  st.view=r.d[0];R()}
+function fill(t){return t.split('{الفرع}').join(bn(st.p.branch_id)||'وي كير').split('{الاسم}').join(st.p.name)}
+function pickTpl(k){st.tpl=k;drew=false;R()}
+function initSig(){
+  const c=$('sg');if(!c)return;const w=c.clientWidth||300;c.width=w*2;c.height=340;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.lineWidth=5;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#000';
+  let on=false;
+  const pos=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]};
+  c.addEventListener('pointerdown',e=>{on=true;try{c.setPointerCapture(e.pointerId)}catch(_){}const[p,q]=pos(e);x.beginPath();x.moveTo(p,q);x.lineTo(p+.1,q+.1);x.stroke();drew=true;e.preventDefault()});
+  c.addEventListener('pointermove',e=>{if(!on)return;const[p,q]=pos(e);x.lineTo(p,q);x.stroke();e.preventDefault()});
+  const end=()=>{on=false};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('pointerleave',end)}
+function clearSig(){drew=false;initSig()}
+async function save(){
+  if(st.busy)return;const body=val('cbody'),nm=val('sn');
+  if(body.length<20)return alert('نص الموافقة قصير جداً');if(nm.length<2)return alert('اكتب اسم الموقّع');
+  if(!drew)return alert('لازم المريض أو وليّ أمره يوقّع الأول');
+  st.busy=true;R();
+  try{
+    const sig=$('sg').toDataURL('image/png');
+    const r=await api('patient_consents',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({patient_id:st.p.id,branch_id:st.p.branch_id||(me.branches&&me.branches[0])||null,kind:TPL[st.tpl][0],body,signer_name:nm,signer_rel:val('sr'),signature:sig,witness:me.name})});
+    if(!r)return;if(r.net)return alert('الشبكة ضعيفة، اتأكد إن الموافقة ما اتحفظتش قبل ما تعيد');
+    if(!r.ok)return alert('حصل خطأ، جرّب تاني');
+    alert('اتحفظت ✓ ما تتعدّلش بعد كده');
+    const l=await api('patient_consents?select=id,kind,signer_name,signer_rel,created_at&patient_id=eq.'+st.p.id+'&order=created_at.desc');if(l&&l.ok)st.list=l.d;
+    st.view=r.d[0]
+  }finally{st.busy=false;R()}}
+function R(){
+  const a=$('a');
+  if(!S){a.innerHTML=`<div class="c"><h2>✍️ نماذج الموافقة</h2><p class="m">سجّل دخولك من الصفحة الرئيسية الأول.</p><a class="btn" href="/app/">الذهاب للدخول</a></div>`;return}
+  if(!me){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
+  if(me.role=='x'){a.innerHTML=`<div class="c"><p class="m">غير مسموح.</p><a class="btn" href="/app/">رجوع</a></div>`;return}
+  const hd=`<div class="r noprint" style="margin-bottom:12px"><b>✍️ نماذج الموافقة</b><button class="s" onclick="out()">خروج</button></div>`;
+  if(st.view){const v=st.view;
+    a.innerHTML=hd+`<button class="s noprint" style="margin-bottom:10px" onclick="st.view=null;R()">← رجوع</button>
+    <div id="doc"><img class="lg" src="/logo.png" alt="" onerror="this.style.display='none'"><h2 style="color:#000;text-align:center">${esc(v.kind)}</h2>
+    <div>المريض: <b>${esc(st.p.name)}</b> · الكود: <b style="direction:ltr;display:inline-block">${esc(st.p.code||'')}</b></div><div>الفرع: ${esc(bn(v.branch_id))}</div>
+    <div class="bd">${esc(v.body)}</div>
+    <div>الموقّع: <b>${esc(v.signer_name)}</b> (${esc(v.signer_rel)})</div>${v.signature?`<img class="sg" src="${v.signature}" alt="التوقيع">`:''}
+    <div style="margin-top:8px">التاريخ: ${esc(fd(v.created_at))}</div><div>الشاهد (الموظف): ${esc(v.witness||'')}</div></div>
+    <button class="p noprint" style="width:100%" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>`;return}
+  if(!st.p){
+    a.innerHTML=hd+`<div class="c"><h2>اختار المريض</h2><input placeholder="الكود أو الاسم أو الموبايل" oninput="dbs(this.value)"><div id="pl">${plHtml()}</div></div>`;
+    if(!st.pl)search('');return}
+  const t=TPL[st.tpl];
+  a.innerHTML=hd+`<button class="s" style="margin-bottom:10px" onclick="st.p=null;R()">← مريض تاني</button>
+  <div class="c"><b>${esc(st.p.name)}</b> <span class="m" style="direction:ltr;display:inline-block">${esc(st.p.code||'')}</span>
+  <div class="m">${esc(bn(st.p.branch_id))}</div></div>
+  <div class="c"><h2>موافقات سابقة (${st.list.length})</h2>${st.list.map(x=>`<div class="i"><div>${esc(x.kind)}<div class="m">${esc(x.signer_name)} (${esc(x.signer_rel)}) · ${esc(fd(x.created_at))}</div></div><button class="s" onclick="show('${x.id}')">عرض</button></div>`).join('')||'<div class="m">لا توجد موافقات</div>'}</div>
+  <div class="c"><h2>موافقة جديدة</h2>
+  <select onchange="pickTpl(this.value)">${Object.entries(TPL).map(([k,v])=>`<option value="${k}"${k==st.tpl?' selected':''}>${v[0]}</option>`).join('')}</select>
+  <textarea id="cbody" rows="11">${esc(fill(t[1]))}</textarea>
+  <div class="m" style="margin-bottom:8px">النص استرشادي، يراجعه الدكتور أو مستشار قانوني قبل الاعتماد. وأي تعديل تعمله هنا بيتحفظ زي ما هو.</div>
+  <div class="r"><input id="sn" placeholder="اسم الموقّع" value="${esc(st.p.name)}"><select id="sr" style="flex:none;width:120px"><option>المريض</option><option>والد/والدة</option><option>وليّ أمر</option><option>قريب</option></select></div>
+  <div class="m">توقيع الموقّع بصباعه على الشاشة:</div><canvas id="sg"></canvas>
+  <div class="r" style="margin-top:8px"><button onclick="clearSig()">مسح التوقيع</button><button class="p" ${st.busy?'disabled':''} onclick="save()">${st.busy?'جاري الحفظ...':'حفظ الموافقة'}</button></div></div>`;
+  initSig()}
+if(S)init();else R();
+</script></body></html>
