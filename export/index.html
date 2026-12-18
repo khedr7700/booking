@@ -1,0 +1,134 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>تصدير البيانات</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--ok:#1e8a4c;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--ok:#4cc27f;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:560px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:42px}
+input[type=date]{width:100%}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+button:disabled{opacity:.5}
+a.btn{display:block;text-align:center;background:var(--ac);color:var(--ot);border-radius:8px;padding:11px;text-decoration:none}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.i{padding:8px 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px;align-items:center}
+label.k{display:flex;align-items:center;gap:8px;margin:7px 0}
+.m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.s{min-height:34px;padding:4px 10px;font-size:13px;flex:none}
+#pr{display:none}
+#pr table{border-collapse:collapse;width:100%;font-size:10px}#pr th,#pr td{border:1px solid #999;padding:3px;text-align:right}#pr th{background:#eee}
+@media print{body.printing #app{display:none}body.printing #pr{display:block;color:#000;background:#fff}body.printing{background:#fff}}
+</style></head><body><main id="app"></main><div id="pr"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const U='https://lhuozxpafaxvfioubwrr.supabase.co',K='sb_publishable_UYTEN_A_ttLodpOrJ-yGrw_3388ZPAi';
+const DS=[
+ {k:'inv',l:'الفواتير',t:'invoices',sel:'*',dc:'date',o:'date'},
+ {k:'lines',l:'بنود الفواتير',t:'invoice_lines',sel:'name,kind,qty,unit_price,unit_cost,invoices!inner(date,patient_name,branch_id)',dc:'invoices.date',flat:'invoices'},
+ {k:'pay',l:'المدفوعات (حركة الكاش)',t:'invoice_payments',sel:'*',dc:'paid_on',o:'paid_on'},
+ {k:'exp',l:'المصروفات',t:'expenses',sel:'*',dc:'date',o:'date'},
+ {k:'apt',l:'الحجوزات',t:'appointments',sel:'*',dc:'date',o:'date'},
+ {k:'pat',l:'المرضى',t:'patients',sel:'*',dc:'created_at',ts:1,o:'created_at'},
+ {k:'debt',l:'الديون السابقة',t:'old_debts',sel:'*',dc:'since',o:'since'},
+ {k:'cred',l:'أرصدة المرضى (حركات)',t:'patient_credit',sel:'*',dc:'created_at',ts:1,o:'created_at'},
+ {k:'drw',l:'جرد الدرج',t:'drawer_counts',sel:'*',dc:'date',o:'date'},
+ {k:'cmp',l:'الشكاوى',t:'complaints',sel:'*',dc:'created_at',ts:1,o:'created_at'},
+ {k:'fb',l:'تقييمات العملاء',t:'feedback',sel:'*',dc:'created_at',ts:1,o:'created_at'},
+ {k:'cns',l:'الموافقات (بدون صورة التوقيع)',t:'patient_consents',sel:'id,kind,body,signer_name,signer_rel,witness,created_at,branch_id,patients(name,code)',dc:'created_at',ts:1,flat:'patients'},
+ {k:'med',l:'السجل الطبي (ملاحظات)',t:'patient_notes',sel:'*,patients(name,code)',dc:'created_at',ts:1,flat:'patients'},
+ {k:'stk',l:'الأدوية والمخزون',custom:1}];
+const HM={date:'التاريخ',patient_name:'المريض',name:'الاسم',phone:'الموبايل',branch_id:'الفرع',total:'الإجمالي',paid:'المدفوع',discount:'الخصم',subtotal:'قبل الخصم',amount:'المبلغ',paid_on:'تاريخ الدفع',inv_date:'تاريخ الفاتورة',src:'نوع الدفع',category:'البند',note:'ملاحظة',service:'الخدمة',time:'الوقت',status:'الحالة',source:'المصدر',created_at:'وقت التسجيل',code:'الكود',age:'السن',kind:'النوع',qty:'الكمية',unit_price:'سعر الوحدة',unit_cost:'تكلفة الوحدة',body:'التفاصيل',score:'التقييم',comment:'التعليق',signer_name:'الموقّع',signer_rel:'الصلة',witness:'الشاهد',counted:'المعدود',expected:'المفروض',diff:'الفرق',since:'من تاريخ',priority:'الأولوية',resolution:'الحل',created_by_name:'سجّلها'};
+const SKIP=new Set(['id','created_by','updated_at','patient_id','invoice_id','pkey','archived','ref','signature','med_id','pkg_id','user_id','reminded','uid']);
+const $=i=>document.getElementById(i);
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addD=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const uid=()=>{try{return JSON.parse(atob(S.at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}};
+let S=null,me=null,BR={},DATA=null,st={all:false,from:iso(new Date(nowC().getFullYear(),nowC().getMonth(),1)),to:iso(nowC()),sel:{inv:1,pay:1,exp:1,pat:1},busy:false,msg:''};
+try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
+async function tok(g,x){try{const r=await fetch(U+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(x)});const d=await r.json();if(!d.access_token)return false;S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};sv();return true}catch(e){return false}}
+async function api(p,o={}){
+  if(S&&Date.now()>S.exp&&!await tok('refresh_token',{refresh_token:S.rt})){out();return}
+  try{const r=await fetch(U+'/rest/v1/'+p,{...o,headers:{apikey:K,Authorization:'Bearer '+S.at,'Content-Type':'application/json',...(o.headers||{})}});
+    if(r.status==401){out();return}const t=await r.text();return{ok:r.ok,s:r.status,d:t?JSON.parse(t):null}}catch(e){return{ok:false,net:true,d:null}}}
+function out(){S=null;me=null;DATA=null;sv();R()}
+async function init(){
+  const [m,b]=await Promise.all([api('staff?select=role,name&user_id=eq.'+uid()),api('branches?select=id,name')]);if(!m||!b)return;
+  me=m.d&&m.d[0];if(!me||me.role!='owner'){me={role:'x'};R();return}
+  (b.d||[]).forEach(x=>BR[x.id]=x.name);R()}
+async function fetchAll(d){
+  const f=[];
+  if(!st.all&&d.dc){if(d.ts){f.push(d.dc+'=gte.'+st.from);f.push(d.dc+'=lt.'+addD(st.to,1))}else{f.push(d.dc+'=gte.'+st.from);f.push(d.dc+'=lte.'+st.to)}}
+  const rows=[];
+  for(let i=0;i<60;i++){
+    const q=d.t+'?select='+d.sel+(f.length?'&'+f.join('&'):'')+'&order='+(d.o?d.o+',':'')+'id&limit=1000&offset='+(i*1000);
+    const r=await api(q);
+    if(!r)return null;if(!r.ok)throw new Error(d.l+(r.net?': الشبكة ضعيفة':': خطأ في القراءة'));
+    rows.push(...r.d);if(r.d.length<1000)break}
+  return rows}
+async function stockRows(){
+  const [m,s,c]=await Promise.all([api('meds?select=id,name,price,active&order=name&limit=2000'),api('stock?select=*&limit=10000'),api('med_costs?select=*&limit=2000')]);
+  if(!m||!s||!c||!m.ok||!s.ok||!c.ok)throw new Error('الأدوية والمخزون: خطأ في القراءة');
+  const co={};c.d.forEach(x=>co[x.med_id]=x.cost);const q={};s.d.forEach(x=>{(q[x.med_id]=q[x.med_id]||{})[x.loc]=x.qty});
+  return m.d.map(x=>{const r={'الدواء':x.name,'سعر البيع':x.price,'سعر الشراء':co[x.id]??0,'نشط':x.active?'نعم':'لا','المخزن':(q[x.id]||{})[0]||0};Object.entries(BR).forEach(([id,n])=>r[n]=(q[x.id]||{})[id]||0);return r})}
+function flat(d,rows){
+  return rows.map(r=>{const o={};Object.entries(r).forEach(([k,v])=>{if(d.flat&&k==d.flat&&v&&typeof v=='object'){Object.entries(v).forEach(([a,b])=>{o[a=='name'&&d.flat=='patients'?'patient_name':a]=b})}else o[k]=v});return o})}
+const tsF=v=>{try{return new Date(v).toLocaleString('sv-SE',{timeZone:'Africa/Cairo'}).slice(0,16)}catch(e){return v}};
+function pretty(rows){
+  return rows.map(r=>{const o={};Object.entries(r).forEach(([k,v])=>{
+    if(SKIP.has(k))return;
+    let x=v;if(k=='branch_id')x=BR[v]||v;else if(typeof v=='string'&&/_at$/.test(k))x=tsF(v);else if(typeof v=='boolean')x=v?'نعم':'لا';else if(v&&typeof v=='object')x=JSON.stringify(v);
+    o[HM[k]||k]=x});return o})}
+async function prepare(){
+  const ks=DS.filter(d=>st.sel[d.k]);if(!ks.length)return alert('اختار نوع بيانات واحد على الأقل');
+  if(!st.all&&st.from>st.to)return alert('تاريخ البداية بعد النهاية');
+  st.busy=true;st.msg='';R();DATA={};
+  try{
+    for(const d of ks){st.msg='بحمّل: '+d.l+'...';R();
+      if(d.custom){DATA[d.k]={l:d.l,rows:await stockRows()};continue}
+      const raw=await fetchAll(d);if(!raw){DATA=null;return}
+      DATA[d.k]={l:d.l,rows:pretty(flat(d,raw))}}
+    st.msg='';
+    api('rpc/export_log',{method:'POST',body:JSON.stringify({p_what:'تجهيز تصدير: '+ks.map(x=>x.l).join('، ')+(st.all?' (كل الفترات)':' ('+st.from+' → '+st.to+')')})});
+  }catch(e){alert(e.message||'حصل خطأ، جرّب تاني');DATA=null}
+  finally{st.busy=false;R()}}
+const cols=rows=>{const c=[];rows.forEach(r=>Object.keys(r).forEach(k=>{if(!c.includes(k))c.push(k)}));return c};
+const fname=(k)=>'wecare-'+k+'-'+iso(nowC());
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function xlsx(){
+  if(typeof XLSX=='undefined')return alert('مكتبة Excel ما اتحمّلتش. اتأكد من النت وجرّب تاني');
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  Object.entries(DATA).forEach(([k,v])=>{const rows=v.rows.length?v.rows:[{'—':'لا توجد بيانات'}];const ws=XLSX.utils.json_to_sheet(rows,{header:cols(rows)});XLSX.utils.book_append_sheet(wb,ws,v.l.replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31))});
+  try{XLSX.writeFile(wb,fname('all')+'.xlsx')}catch(e){alert('حصل خطأ في تجهيز الملف')}}
+function csv(k){
+  const v=DATA[k];const c=cols(v.rows);const q=x=>{x=String(x??'');return /[",\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  const t=[c.map(q).join(',')].concat(v.rows.map(r=>c.map(h=>q(r[h])).join(','))).join('\r\n');
+  saveBlob(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}),fname(k)+'.csv')}
+function prn(k){
+  const v=DATA[k],c=cols(v.rows),rows=v.rows.slice(0,1500);
+  $('pr').innerHTML=`<h2 style="text-align:center;color:#000">مركز وي كير — ${esc(v.l)}</h2><div style="text-align:center;font-size:11px;margin-bottom:6px">${st.all?'كل الفترات':esc(st.from)+' إلى '+esc(st.to)} · طُبع في ${esc(iso(nowC()))}${v.rows.length>1500?' · أول 1500 صف فقط، استخدم Excel للباقي':''}</div><table><thead><tr>${c.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${c.map(h=>`<td>${esc(r[h])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  document.body.classList.add('printing');
+  const done=()=>{document.body.classList.remove('printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
+  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),4000)},150)}
+function R(){
+  const a=$('app');
+  if(!S){a.innerHTML=`<div class="c"><h2>📤 تصدير البيانات</h2><p class="m">سجّل دخولك من الصفحة الرئيسية الأول.</p><a class="btn" href="/app/">الذهاب للدخول</a></div>`;return}
+  if(!me){a.innerHTML='<div class="m">جاري التحميل...</div>';init();return}
+  if(me.role=='x'){a.innerHTML=`<div class="c"><p class="m">الصفحة دي للمدير بس.</p><a class="btn" href="/app/">رجوع</a></div>`;return}
+  a.innerHTML=`<div class="r" style="margin-bottom:12px"><b>📤 تصدير البيانات</b><button class="s" onclick="out()">خروج</button></div>
+  <div class="c"><h2>1) الفترة</h2><label class="k"><input type="checkbox" ${st.all?'checked':''} onchange="st.all=this.checked;R()"> كل الفترات (نقل كامل للبيانات)</label>
+  ${st.all?'':`<div class="r"><div><div class="m">من</div><input type="date" value="${st.from}" onchange="st.from=this.value"></div><div><div class="m">إلى</div><input type="date" value="${st.to}" onchange="st.to=this.value"></div></div>`}</div>
+  <div class="c"><h2>2) اختار البيانات</h2><div class="r" style="margin-bottom:6px"><button class="s" onclick="DS.forEach(d=>st.sel[d.k]=1);R()">الكل</button><button class="s" onclick="st.sel={};R()">مسح الاختيار</button></div>
+  ${DS.map(d=>`<label class="k"><input type="checkbox" ${st.sel[d.k]?'checked':''} onchange="st.sel['${d.k}']=this.checked?1:0"> ${d.l}</label>`).join('')}
+  <button class="p" style="width:100%;margin-top:8px" ${st.busy?'disabled':''} onclick="prepare()">${st.busy?(st.msg||'جاري التحميل...'):'تجهيز البيانات'}</button></div>
+  ${DATA?`<div class="c"><h2>3) التحميل</h2><button class="p" style="width:100%;margin-bottom:10px" onclick="xlsx()">⬇️ Excel (كل المجهّز في ملف واحد، شيت لكل نوع)</button>
+  ${Object.entries(DATA).map(([k,v])=>`<div class="i"><div>${esc(v.l)}<div class="m">${v.rows.length} صف</div></div><div class="r" style="flex:none"><button class="s" onclick="csv('${k}')">CSV</button><button class="s" onclick="prn('${k}')">PDF</button></div></div>`).join('')}
+  <div class="m" style="margin-top:8px">زرار PDF بيفتح الطباعة: اختار "حفظ كـ PDF" (على الأيفون: اضغط مشاركة ثم "حفظ في الملفات"). الجداول العريضة الأفضل فيها Excel.</div></div>`:''}
+  <div class="m">الملفات دي فيها بيانات حساسة، احفظها في مكان آمن وماتبعتهاش لحد غير مصرّح له. كل عملية تجهيز بتتسجّل في سجل العمليات.</div>`}
+if(S)init();else R();
+</script></body></html>
