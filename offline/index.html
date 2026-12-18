@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>وضع انقطاع النت</title>
+<style>
+:root{--bg:#f2f8f8;--fg:#1c2330;--cd:#fff;--bd:#d6e4e6;--ac:#0e7c86;--ot:#fff;--mu:#6b7585;--ok:#1e8a4c;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--fg:#e8ebf0;--cd:#1b212b;--bd:#2c3441;--ac:#3cb7c2;--ot:#08242a;--mu:#98a2b3;--ok:#4cc27f;--bad:#ff7a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Tahoma,Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:12px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+input,select,button,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:42px}
+input,select,textarea{width:100%;margin-bottom:8px}
+button.p{background:var(--ac);color:var(--ot);border-color:var(--ac)}
+a.btn{display:block;text-align:center;background:var(--ac);color:var(--ot);border-radius:8px;padding:11px;text-decoration:none}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}
+.i{padding:9px 0;border-top:1px solid var(--bd)}
+.m{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.s{min-height:34px;padding:4px 10px;font-size:13px;flex:none}
+.st{padding:10px;border-radius:10px;text-align:center;font-weight:700;margin-bottom:12px;border:1px solid var(--bd)}
+</style></head><body><main id="a"></main>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+const KEY='wc_offline_log';
+const TY=['حجز موعد','فاتورة / دفع كاش','تسديد دين قديم','مصروف','أخرى'];
+const BR=['نوب طريف','أبو قراميط','الحجايزة','غزالة'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ft=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true});
+let LOG=[];
+try{LOG=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(e){LOG=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(LOG))}catch(e){alert('مفيش مساحة تخزين كفاية على الموبايل')}};
+function add(){
+  const nm=$('n').value.trim(),am=$('am').value.trim(),nt=$('nt').value.trim();
+  if(!nm&&!nt&&!am)return alert('اكتب اسم أو مبلغ أو ملاحظة على الأقل');
+  LOG.unshift({id:Date.now()+Math.random().toString(36).slice(2,6),t:$('ty').value,b:$('br').value,n:nm,p:$('ph').value.trim(),a:am,note:nt,at:Date.now(),done:false});
+  save();R()}
+function done(id){const x=LOG.find(z=>z.id==id);if(x){x.done=!x.done;save();R()}}
+function del(id){if(!confirm('تمسح السطر ده؟'))return;LOG=LOG.filter(z=>z.id!=id);save();R()}
+function clearDone(){if(!LOG.some(x=>x.done))return;if(!confirm('تمسح كل اللي اتعلّم إنه اتسجّل؟'))return;LOG=LOG.filter(x=>!x.done);save();R()}
+function txt(){
+  const p=LOG.filter(x=>!x.done).slice().reverse();
+  if(!p.length)return '';
+  return 'سجل احتياطي (انقطاع نت) — '+p.length+' بند\n'+p.map((x,i)=>(i+1)+'. ['+x.b+'] '+x.t+' — '+(x.n||'—')+(x.p?' — '+x.p:'')+(x.a?' — '+x.a+' ج':'')+(x.note?' — '+x.note:'')+' — '+ft(x.at)).join('\n')}
+function copyT(){const t=txt();if(!t)return alert('مفيش بنود لسه ما اتسجّلتش');if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>alert('اتنسخ ✓')).catch(()=>prompt('انسخ النص:',t));else prompt('انسخ النص:',t)}
+function waT(){const t=txt();if(!t)return alert('مفيش بنود لسه ما اتسجّلتش');window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+function R(){
+  const on=navigator.onLine,pend=LOG.filter(x=>!x.done).length;
+  $('a').innerHTML=`<div class="st ${on?'ok':'bad'}">${on?'✅ النت رجع، سجّل البنود في الصفحات الأصلية':'📴 مفيش نت دلوقتي'}</div>
+  ${on?'<a class="btn" href="/app/" style="margin-bottom:12px">الذهاب للصفحة الرئيسية</a>':''}
+  <div class="c"><h2>تسجيل احتياطي</h2>
+  <div class="m" style="margin-bottom:8px">البيانات هنا بتتحفظ على الموبايل ده بس، ومش بتدخل السيستم لوحدها. لما النت يرجع سجّلها في الصفحات الأصلية وعلّم عليها "اتسجّل".</div>
+  <select id="ty">${TY.map(t=>`<option>${t}</option>`).join('')}</select>
+  <select id="br">${BR.map(t=>`<option>${t}</option>`).join('')}</select>
+  <input id="n" placeholder="اسم المريض"><input id="ph" type="tel" placeholder="رقم الموبايل">
+  <input id="am" type="number" placeholder="المبلغ (لو فيه)"><input id="nt" placeholder="ملاحظة (الخدمة / الوقت / ...)">
+  <button class="p" style="width:100%" onclick="add()">حفظ البند</button></div>
+  <div class="c"><div class="r" style="margin-bottom:8px"><h2 style="margin:0">لسه ما اتسجّلش (${pend})</h2><button class="s" onclick="clearDone()">مسح المسجّل</button></div>
+  <div class="r"><button class="p" onclick="waT()">إرسال واتساب</button><button onclick="copyT()">نسخ</button></div>
+  ${LOG.map(x=>`<div class="i" style="${x.done?'opacity:.5':''}"><div class="r" style="justify-content:space-between"><b>${esc(x.t)} · ${esc(x.b)}</b><span class="m" style="flex:none">${esc(ft(x.at))}</span></div>
+  <div>${esc(x.n||'—')}${x.p?' · '+esc(x.p):''}${x.a?' · '+esc(x.a)+' ج':''}</div>${x.note?`<div class="m">${esc(x.note)}</div>`:''}
+  <div class="r" style="margin-top:6px"><button class="s" onclick="done('${x.id}')">${x.done?'رجّعه':'✓ اتسجّل في السيستم'}</button><button class="s bad" style="border-color:var(--bad)" onclick="del('${x.id}')">مسح</button></div></div>`).join('')||'<div class="m">مفيش بنود</div>'}</div>
+  <div class="m" style="text-align:center">مهم: الحجز في وقت انقطاع النت ممكن يتعارض مع حجز تاني. اتأكد من السعة لما النت يرجع.</div>`}
+window.addEventListener('online',R);window.addEventListener('offline',R);R();
+</script></body></html>
