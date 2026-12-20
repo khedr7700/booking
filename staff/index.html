@@ -105,6 +105,29 @@ const fileHtml=()=>{const {p,n,v}=st.pf;return `<button class="s" onclick="st.pf
 <div class="c"><h2>إضافة للسجل</h2><select id="nk"><option>تشخيص</option><option>روشتة</option><option>علاج طبيعي</option><option>تحاليل وأشعة</option><option>ملاحظة</option></select><textarea id="nb" rows="3" placeholder="التفاصيل"></textarea><button class="p" style="width:100%" onclick="addNote('${p.id}')">حفظ</button></div>
 <div class="c"><h2>السجل الطبي</h2>${n.map(x=>`<div class="i" style="display:block"><b>${esc(x.kind)}</b> <span class="m">${esc(x.created_at.slice(0,10))}${x.branch_id?' · '+esc(bn(x.branch_id)):''}</span><div style="white-space:pre-wrap">${esc(x.body)}</div></div>`).join('')||'<div class="m">لا يوجد سجل</div>'}</div>
 <div class="c"><h2>الزيارات</h2>${v.map(a=>`<div class="i"><span>${esc(a.date)} ${esc(t12(a.time))} · ${esc(a.service)}</span><span class="m">${esc(bn(a.branch_id))} · ${esc(a.status)}</span></div>`).join('')||'<div class="m">لا توجد زيارات</div>'}</div>`};
+function editAp(id){const x=(st.l||[]).find(z=>z.id==id);if(!x)return;st.ed=x;st.pre=null;R();window.scrollTo(0,0)}
+function edCard(){
+  const x=st.ed,h24=+x.time.slice(0,2),h12=h24%12||12,am=h24>=12?'م':'ص',mi=x.time.slice(3,5);
+  const hs=Array.from({length:12},(_,i)=>`<option value="${i+1}"${i+1==h12?' selected':''}>${i+1}</option>`).join('');
+  const mins=Array.from({length:12},(_,i)=>pad(i*5));if(!mins.includes(mi))mins.push(mi);
+  const ms=mins.sort().map(v=>`<option value="${v}"${v==mi?' selected':''}>${v}</option>`).join('');
+  const names=SV.filter(s=>s.branch_id==x.branch_id&&s.resource).map(s=>s.name);if(!names.includes(x.service))names.unshift(x.service);
+  const ss=names.map(n=>`<option${n==x.service?' selected':''}>${esc(n)}</option>`).join('');
+  return `<div class="c" style="border:2px solid var(--ac)"><h2>✏️ تعديل حجز ${esc(x.patient_name)} · ${esc(bn(x.branch_id))}</h2>
+  <input id="e_n" value="${esc(x.patient_name)}" placeholder="الاسم"><input id="e_p" type="tel" value="${esc(x.phone||'')}" placeholder="الموبايل">
+  <select id="e_s">${ss}</select><input id="e_d" type="date" value="${esc(x.date)}">
+  <div class="r"><select id="e_h">${hs}</select><select id="e_m">${ms}</select><select id="e_a"><option${am=='م'?' selected':''}>م</option><option${am=='ص'?' selected':''}>ص</option></select></div>
+  <div class="m" style="margin:6px 0">لو غيّرت اليوم أو الوقت أو الخدمة، السيستم بيتأكد إن الفترة فيها مكان.</div>
+  <div class="r"><button class="p" onclick="edSave()">حفظ التعديل</button><button onclick="st.ed=null;R()">إلغاء</button></div></div>`}
+async function edSave(force){
+  const x=st.ed;if(!x)return;
+  const n=val('e_n'),p=digits(val('e_p')),d=val('e_d'),hh=(+val('e_h'))%12+(val('e_a')=='م'?12:0),t=pad(hh)+':'+val('e_m');
+  if(n.length<2||!d)return alert('اكتب الاسم والتاريخ');
+  const r=await api('rpc/update_appt',{method:'POST',body:JSON.stringify({p_id:x.id,p_name:n,p_phone:p,p_service:val('e_s'),p_date:d,p_time:t,p_force:!!force})});
+  if(!r)return;
+  if(typeof r.d=='string'&&r.d.startsWith('FULL')){if(confirm('الفترة دي كاملة ('+r.d.slice(5)+'). تحجز برضه؟'))return edSave(true);return}
+  if(r.d!=='ok')return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
+  alert('تم تعديل الحجز ✓');st.ed=null;st.d=d;await load()}
 function R(){
   const a=$('a');
   if(!S){a.innerHTML=`<div class="c"><h2>🏥 دخول</h2><select id="u">${USERS.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select><input id="p" type="password" placeholder="الرقم السري"><button class="p" style="width:100%" onclick="login()">دخول</button><div id="er" class="bad" style="margin-top:8px"></div></div>`;return}
@@ -119,11 +142,11 @@ function R(){
     <div class="c"><h2>بحث</h2><input placeholder="اسم أو رقم موبايل" oninput="dbs(this.value)"><div id="pl">${plHtml()}</div></div>`;
     if(!st.pl)searchPt('');return}
   const bo=sel=>B.map(b=>`<option value="${b.id}"${b.id==sel?' selected':''}>${esc(b.name)}</option>`).join('');
-  const row=(x,t)=>`<div class="i"><div><b>${t12(x.time)}</b> ${esc(x.patient_name)}<div class="m">${esc(x.service)} · ${esc(x.phone||'')}${t?'':' · '+esc(x.source)}${st.b=='all'?' · '+esc(bn(x.branch_id)):''}</div></div><div class="r" style="flex:none">${wl(x)}${t?'':`<button class="s ${x.status=='تم'?'ok':x.status=='ملغي'?'bad':''}" onclick="cyc('${x.id}','${x.status}')">${x.status}</button>`}</div></div>`;
+  const row=(x,t)=>`<div class="i"><div><b>${t12(x.time)}</b> ${esc(x.patient_name)}<div class="m">${esc(x.service)} · ${esc(x.phone||'')}${t?'':' · '+esc(x.source)}${st.b=='all'?' · '+esc(bn(x.branch_id)):''}</div></div><div class="r" style="flex:none">${wl(x)}${t?'':`<button class="s" onclick="editAp('${x.id}')">✏️</button><button class="s ${x.status=='تم'?'ok':x.status=='ملغي'?'bad':''}" onclick="cyc('${x.id}','${x.status}')">${x.status}</button>`}</div></div>`;
   const occ=(st.occ||[]).filter(o=>o.w.length).map(({c,w})=>`<div class="m" style="margin-top:8px"><b>${RN[c.resource]||c.resource}</b> · ${SV.filter(s=>s.branch_id==st.b&&s.resource==c.resource).map(s=>esc(s.name)+' = '+s.units).join('، ')}</div>`+w.map(x=>{const m=+x.ws.slice(0,2)*60+ +x.ws.slice(3,5);return `<div class="i"><span>${tl(m)} – ${tl(m+c.window_min)}</span><b class="${x.used>=x.cap?'bad':''}">${x.used} / ${x.cap}</b></div>`}).join('')).join('');
   const pre=st.pre||{};
   const hopt=Array.from({length:12},(_,i)=>`<option value="${i+1}"${i+1==2?' selected':''}>${i+1}</option>`).join(''),mopt=Array.from({length:12},(_,i)=>`<option value="${pad(i*5)}">${pad(i*5)}</option>`).join('');
-  a.innerHTML=top+`${st.t.length?`<div class="c"><h2>🔔 تذكيرات بكرة (${st.t.length})</h2>${st.t.map(x=>row(x,1)).join('')}</div>`:''}
+  a.innerHTML=top+`${st.ed?edCard():''}${st.t.length?`<div class="c"><h2>🔔 تذكيرات بكرة (${st.t.length})</h2>${st.t.map(x=>row(x,1)).join('')}</div>`:''}
   <div class="c"><h2>حجز جديد</h2><select id="fb" onchange="fs()">${bo(st.b=='all'?B[0].id:st.b)}</select>
   <input id="fd" type="date" value="${st.d}">
   <div class="m" style="margin-bottom:4px">الساعة</div>
