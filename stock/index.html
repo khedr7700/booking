@@ -23,7 +23,14 @@ const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true});
 let S=null,me=null,L=[],M=[],ST={},CO={},MV=[],SL=[];
-let SORT='name',SPER='30';
+let SORT='name',SPER='30',SQ='';
+const nz=t=>String(t||'').toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+function applyQ(){
+  const q=nz(SQ);let n=0,t=0;
+  document.querySelectorAll('[data-n]').forEach(e=>{t++;const ok=!q||e.dataset.n.includes(q);e.style.display=ok?'':'none';if(ok)n++});
+  const c=$('qc');if(c)c.textContent=q?('عرض '+n+' من '+t):''}
+function setQ(v){SQ=v;applyQ()}
+const searchBox=()=>`<div class="r" style="margin-bottom:8px"><input id="qs" type="search" placeholder="🔍 دوّر على دواء بالاسم" value="${esc(SQ)}" oninput="setQ(this.value)" style="margin:0"><button class="s" style="flex:none" onclick="SQ='';$('qs').value='';applyQ()">مسح</button></div><div class="m" id="qc" style="margin-bottom:6px"></div>`;
 try{SORT=localStorage.getItem('stsort')||'name';SPER=localStorage.getItem('stper')||'30'}catch(e){}
 try{S=JSON.parse(localStorage.getItem('stf'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('stf',JSON.stringify(S))}catch(e){}};
@@ -129,10 +136,10 @@ function R(){
   if(!me.adm){
     calcSold();if(!me.adm&&SORT.match(/^(profit|margin)/))SORT='name';
     const mine=sortList(M.filter(m=>me.branches.some(l=>q(m.id,l)>0)));
-    a.innerHTML=hd+`<div class="c"><h2>الأدوية المتاحة في فرعك</h2>${sortBar()}${mine.map(m=>`<div class="i"><div>${esc(m.name)} <span class="m">· ${m.price} ج</span></div><div class="m">${me.branches.map(l=>esc(LN(l))+': '+q(m.id,l)).join(' · ')}</div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}</div>`).join('')||'<div class="m">لا توجد أدوية في فرعك</div>'}</div>`;return}
+    a.innerHTML=hd+`<div class="c"><h2>الأدوية المتاحة في فرعك</h2>${searchBox()}${sortBar()}${mine.map(m=>`<div class="i" data-n="${esc(nz(m.name))}"><div>${esc(m.name)} <span class="m">· ${m.price} ج</span></div><div class="m">${me.branches.map(l=>esc(LN(l))+': '+q(m.id,l)).join(' · ')}</div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}</div>`).join('')||'<div class="m">لا توجد أدوية في فرعك</div>'}</div>`;applyQ();return}
   const def=L.length?L[0].id:0;calcSold();const MS=sortList(M);
   a.innerHTML=hd+`<div class="c"><h2>دواء جديد في المخزن</h2><input id="mn" placeholder="اسم الدواء"><div class="r"><input id="mc" type="number" placeholder="سعر الشراء"><input id="mp" type="number" placeholder="سعر البيع"></div><input id="mq" type="number" placeholder="الكمية"><button class="p" style="width:100%" onclick="newMed()">إضافة</button></div>
-  <div class="c"><h2>الأدوية (${M.length})</h2>${sortBar()}${MS.map(m=>{const w=q(m.id,0);return `<div class="i"><div class="r" style="justify-content:space-between"><b>${esc(m.name)}</b><span class="m" style="text-align:left">شراء ${CO[m.id]??0} · بيع ${m.price}</span></div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}
+  <div class="c"><h2>الأدوية (${M.length})</h2>${searchBox()}${sortBar()}${MS.map(m=>{const w=q(m.id,0);return `<div class="i" data-n="${esc(nz(m.name))}"><div class="r" style="justify-content:space-between"><b>${esc(m.name)}</b><span class="m" style="text-align:left">شراء ${CO[m.id]??0} · بيع ${m.price}</span></div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}
   <div class="m" style="margin:4px 0"><b class="${w<5?'bad':''}">المخزن: ${w}</b>${L.map(b=>' · '+esc(b.name)+': '+q(m.id,b.id)).join('')}</div>
   <div class="r"><button class="s" onclick="inb('${m.id}')">+ توريد</button><button class="s" onclick="pr('${m.id}')">تعديل السعر</button></div>
   <div class="r" style="margin-top:6px"><button class="s" onclick="rn('${m.id}')">✏️ تعديل الاسم</button><button class="s bad" onclick="del('${m.id}')">🗑️ حذف</button></div>
@@ -142,6 +149,6 @@ function R(){
   <div class="m" style="margin-top:8px">تسوية جرد (الكمية الفعلية اللي عدّيتها):</div>
   <div class="r"><select id="al_${m.id}" style="margin:0">${lo(0)}</select><input id="aq_${m.id}" type="number" placeholder="الكمية الفعلية" style="margin:0"></div>
   <div class="r" style="margin-top:6px"><input id="ar_${m.id}" placeholder="السبب (ضاع، اتلف، عدّ غلط...)" style="margin:0"><button class="s p" onclick="adj('${m.id}')">تسجيل الفرق</button></div></div>`}).join('')||'<div class="m">لا توجد أدوية</div>'}</div>
-  <div class="c"><h2>آخر الحركات</h2>${MV.map(x=>{const m=M.find(y=>y.id==x.med_id)||{};return `<div class="i r" style="justify-content:space-between"><div>${esc(m.name||'')} × ${x.qty}<div class="m">${esc(KL[x.kind]||x.kind)} · ${x.from_loc==null?'—':esc(LN(x.from_loc))} ← ${x.to_loc==null?'—':esc(LN(x.to_loc))}${x.note?' · '+esc(x.note):''}</div></div><span class="m" style="flex:none">${esc(fd(x.created_at))}</span></div>`}).join('')||'<div class="m">لا توجد حركات</div>'}</div>`}
+  <div class="c"><h2>آخر الحركات</h2>${MV.map(x=>{const m=M.find(y=>y.id==x.med_id)||{};return `<div class="i r" style="justify-content:space-between"><div>${esc(m.name||'')} × ${x.qty}<div class="m">${esc(KL[x.kind]||x.kind)} · ${x.from_loc==null?'—':esc(LN(x.from_loc))} ← ${x.to_loc==null?'—':esc(LN(x.to_loc))}${x.note?' · '+esc(x.note):''}</div></div><span class="m" style="flex:none">${esc(fd(x.created_at))}</span></div>`}).join('')||'<div class="m">لا توجد حركات</div>'}</div>`;applyQ()}
 if(S)init();else R();
 </script></body></html>
