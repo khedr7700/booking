@@ -22,7 +22,7 @@ const KL={purchase:'توريد',transfer:'نقل',void:'إلغاء فاتورة'
 const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true});
-let S=null,me=null,L=[],M=[],ST={},CO={},MV=[],SL=[];
+let S=null,me=null,L=[],M=[],ST={},CO={},MV=[],SL=[],MRS=[],TR={},RP='30',RT='14',RBR='all',RF=true,RO=true;
 let SORT='name',SPER='30',SQ='';
 const nz=t=>String(t||'').toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 function applyQ(){
@@ -48,9 +48,9 @@ async function init(){
   const m=await api('staff?select=*');if(!m)return;
   me=m.d&&m.d[0];if(!me){alert('الحساب غير مفعّل');return out()}
   me.adm=me.role!='secretary';
-  const [b,md,sk,sl]=await Promise.all([api('branches?select=*&order=id'),api('meds?select=*&active=eq.true&order=name'),api('stock?select=*'),api('invoice_lines?select=med_id,qty,invoices(date)&kind=eq.med&limit=10000')]);
-  if(!b||!md||!sk)return;L=b.d;M=md.d;SL=sl&&sl.ok&&Array.isArray(sl.d)?sl.d:[];ST={};sk.d.forEach(r=>{(ST[r.med_id]=ST[r.med_id]||{})[r.loc]=r.qty});
-  if(me.adm){const [c,mv]=await Promise.all([api('med_costs?select=*'),api('stock_moves?select=*&order=created_at.desc&limit=20')]);if(!c||!mv)return;CO={};c.d.forEach(r=>CO[r.med_id]=r.cost);MV=mv.d}
+  const [b,md,sk,sl,mr]=await Promise.all([api('branches?select=*&order=id'),api('meds?select=*&active=eq.true&order=name'),api('stock?select=*'),api('invoice_lines?select=med_id,qty,invoices(date,branch_id)&kind=eq.med&limit=10000'),api('manual_returns?select=*&order=created_at.desc&limit=15')]);
+  if(!b||!md||!sk)return;L=b.d;M=md.d;SL=sl&&sl.ok&&Array.isArray(sl.d)?sl.d:[];MRS=mr&&mr.ok&&Array.isArray(mr.d)?mr.d:[];ST={};sk.d.forEach(r=>{(ST[r.med_id]=ST[r.med_id]||{})[r.loc]=r.qty});
+  if(me.adm){const [c,mv,tr]=await Promise.all([api('med_costs?select=*'),api('stock_moves?select=*&order=created_at.desc&limit=20'),api('stock_moves?select=med_id,to_loc,qty,created_at&kind=eq.transfer&from_loc=eq.0&order=created_at.desc&limit=1000')]);if(!c||!mv)return;CO={};c.d.forEach(r=>CO[r.med_id]=r.cost);MV=mv.d;TR={};((tr&&tr.ok&&tr.d)||[]).forEach(x=>{const k=x.med_id+'|'+x.to_loc;if(!TR[k])TR[k]=x})}
   R()}
 async function rpc(f,b){const r=await api('rpc/'+f,{method:'POST',body:JSON.stringify(b)});if(!r)return;if(r.d!=='ok')alert(r.ok?r.d:'حصل خطأ، جرّب تاني');await init()}
 async function newMed(){
@@ -123,6 +123,72 @@ function metric(m){
   return ''}
 function setSort(v){SORT=v;try{localStorage.setItem('stsort',v)}catch(e){}R()}
 function setPer(v){SPER=v;try{localStorage.setItem('stper',v)}catch(e){}R()}
+const dg=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
+const rmOpts=q=>{q=nz(q);return '<option value="">اختار الدواء...</option>'+M.filter(m=>!q||nz(m.name).includes(q)).map(m=>`<option value="${m.id}" data-p="${m.price}">${esc(m.name)} - ${m.price} ج</option>`).join('')};
+function rmFilt(v){$('rm').innerHTML=rmOpts(v)}
+function rmPrice(){const o=$('rm').selectedOptions[0];if(!o||!o.value)return;$('rf').value=(+o.dataset.p)*(+$('rq').value||1)}
+async function retSave(){
+  const med=val('rm'),qty=+val('rq'),rf=+val('rf')||0,pn=val('rp'),ph=dg(val('rh')),why=val('rr'),br=+val('rb'),rs=val('ra')=='1';
+  if(!med)return alert('اختار الدواء');if(!(qty>0))return alert('اكتب الكمية');if(pn.length<2)return alert('اكتب اسم المريض');if(why.length<2)return alert('اكتب السبب');
+  if(!confirm('تسجّل مرتجع '+qty+' قطعة '+(rs?'ويرجع للمخزن':'(تالف)')+(rf>0?' ورد '+rf+' ج للمريض':'')+'؟'))return;
+  const r=await api('rpc/return_no_invoice',{method:'POST',body:JSON.stringify({p_med:med,p_branch:br,p_qty:qty,p_restock:rs,p_refund:rf,p_patient:pn,p_phone:ph||null,p_reason:why})});
+  if(!r)return;if(r.d!=='ok')return alert(r.ok?r.d:'حصل خطأ، جرّب تاني');
+  alert('تم ✓'+(rf>0?'\nاتسجّل '+rf+' ج كمصروف، واتحسبوا في جرد الدرج لوحدهم':''));await init()}
+function retCard(){
+  const BR=me.adm?L:L.filter(b=>me.branches.includes(b.id));
+  return `<details class="c"><summary><b>↩️ مرتجع بدون فاتورة</b></summary>
+  <div class="m" style="margin:6px 0">لو حد رجّع دواء وفاتورته مش على السيستم (قبل ضبط المصنع مثلاً). بيتسجّل باسمك وبيظهر للمدير.</div>
+  <select id="rb">${BR.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+  <input type="search" placeholder="🔍 دوّر على الدواء" oninput="rmFilt(this.value)">
+  <select id="rm" onchange="rmPrice()">${rmOpts('')}</select>
+  <div class="r"><input id="rq" type="number" min="1" value="1" oninput="rmPrice()" style="margin:0"><select id="ra" style="margin:0"><option value="1">سليم، يرجع للمخزن</option><option value="0">تالف، ما يرجعش</option></select></div>
+  <div class="m" style="margin:6px 0 2px">المبلغ اللي هيترد للمريض (0 لو مفيش)</div><input id="rf" type="number" placeholder="المبلغ" value="0">
+  <input id="rp" placeholder="اسم المريض"><input id="rh" type="tel" placeholder="موبايل المريض (اختياري)"><input id="rr" placeholder="السبب (مثلاً: رجّعه بعد يومين، علبة مقفولة)">
+  <button class="p" style="width:100%" onclick="retSave()">تسجيل المرتجع</button>
+  ${MRS.length?`<h2 style="margin:12px 0 4px">آخر المرتجعات</h2>${MRS.map(x=>`<div class="i"><div>${esc(x.med_name)} × ${x.qty} · ${esc(x.patient_name)}<div class="m">${esc(x.date)} · ${x.restocked?'رجع للمخزن':'تالف'}${+x.refund>0?' · رُد '+x.refund+' ج':''} · ${esc(x.created_by_name||'')}</div><div class="m">${esc(x.reason)}</div></div></div>`).join('')}`:''}</details>`}
+const cutN=n=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+function repRows(){
+  const days=+RP,cut=cutN(days),sold={};
+  SL.forEach(x=>{const iv=x.invoices;if(!iv||!iv.date||iv.date<cut)return;const k=x.med_id+'|'+iv.branch_id;sold[k]=(sold[k]||0)+(+x.qty||0)});
+  const out=[];
+  L.forEach(b=>M.forEach(m=>{
+    const qty=q(m.id,b.id),s=sold[m.id+'|'+b.id]||0;if(!qty&&!s)return;
+    const rate=s/days,need=Math.max(0,Math.ceil(rate*(+RT))-qty);
+    out.push({b:b.id,m,qty,s,rate,left:rate>0?qty/rate:null,need,w:q(m.id,0),last:TR[m.id+'|'+b.id]})}));
+  return out}
+async function feed(id,b,n){
+  if(!(n>0))return;const m=M.find(x=>x.id==id);
+  if(!confirm('تنقل '+n+' من "'+m.name+'" من المخزن إلى '+LN(b)+'؟'))return;
+  await rpc('stock_transfer',{p_med:id,p_from:0,p_to:b,p_qty:n,p_note:'تغذية من تقرير النواقص'})}
+async function feedAll(b){
+  const rows=repRows().filter(r=>r.b==b&&r.need>0),left={};
+  const plan=rows.map(r=>{const w=left[r.m.id]!=null?left[r.m.id]:r.w,n=Math.min(r.need,w);left[r.m.id]=w-n;return {m:r.m,n}}).filter(x=>x.n>0);
+  if(!plan.length)return alert('المخزن مفيهوش اللي الفرع ده محتاجه');
+  if(!confirm('تنقل '+plan.length+' صنف إلى '+LN(b)+'؟\n'+plan.slice(0,12).map(x=>x.m.name+' × '+x.n).join('\n')+(plan.length>12?'\n...':'')))return;
+  let bad=0;for(const x of plan){const r=await api('rpc/stock_transfer',{method:'POST',body:JSON.stringify({p_med:x.m.id,p_from:0,p_to:b,p_qty:x.n,p_note:'تغذية من تقرير النواقص'})});if(!r||r.d!=='ok')bad++}
+  alert(bad?('تم، وفيه '+bad+' صنف ما اتنقلش'):'تم نقل الكل ✓');await init()}
+function repCard(){
+  const all=repRows(),rows=all.filter(r=>RBR=='all'||r.b==RBR);
+  const tot={};all.forEach(r=>{if(r.need>0){const t=tot[r.m.id]=tot[r.m.id]||{m:r.m,need:0,w:r.w};t.need+=r.need}});
+  const buy=Object.values(tot).filter(x=>x.need>x.w);
+  const sel=(id,v,opts)=>`<select id="${id}" onchange="${v}=this.value;R()" style="margin:0">${opts.map(([k,t])=>`<option value="${k}"${String(k)==String(eval(v))?' selected':''}>${t}</option>`).join('')}</select>`;
+  const grp=L.filter(b=>RBR=='all'||b.id==RBR).map(b=>{
+    let rs=rows.filter(r=>r.b==b.id);const nd=rs.filter(r=>r.need>0).length;
+    if(RF)rs=rs.filter(r=>r.need>0);
+    rs.sort((x,y)=>(x.left==null?1e9:x.left)-(y.left==null?1e9:y.left));
+    return `<div class="r" style="justify-content:space-between;margin-top:12px"><h2 style="margin:0">${esc(b.name)} <span class="m">${nd?'ناقص '+nd+' صنف':'تمام ✓'}</span></h2>${nd?`<button class="s p" style="flex:none" onclick="feedAll(${b.id})">غذّي الناقص</button>`:''}</div>`+
+    (rs.map(r=>{const n=Math.min(r.need,r.w);return `<div class="i"><div class="r" style="justify-content:space-between"><b>${esc(r.m.name)}</b><span class="${r.need>0?'bad':''}">${r.qty} في الفرع</span></div>
+    <div class="m">اتباع ${r.s} في ${RP} يوم (${r.rate.toFixed(1)} في اليوم) · يكفي ${r.left==null?'—':Math.floor(r.left)+' يوم'} · المخزن: ${r.w}${r.last?' · آخر تغذية '+esc(r.last.created_at.slice(0,10))+' ('+r.last.qty+')':''}</div>
+    ${r.need>0?`<div class="r" style="margin-top:4px"><span class="bad">المطلوب: ${r.need}${r.need>r.w?' (المخزن فيه '+r.w+' بس)':''}</span><button class="s p" style="flex:none" ${n<=0?'disabled':''} onclick="feed('${r.m.id}',${b.id},${n})">غذّي ${n}</button></div>`:''}</div>`}).join('')||'<div class="m">مفيش نواقص ✓</div>')}).join('');
+  return `<details class="c" ${RO?'open':''} ontoggle="RO=this.open"><summary><b>📊 تغذية الفروع (إيه ناقص وإيه اتباع)</b></summary>
+  <div class="m" style="margin:6px 0">بيحسب من مبيعات كل فرع، ويقولك كل فرع لسه معاه كام ويكفي كام يوم، وإيه المطلوب تنقله من المخزن.</div>
+  <div class="m">المبيعات من آخر</div>${sel('rp','RP',[[7,'7 أيام'],[14,'14 يوم'],[30,'30 يوم'],[90,'90 يوم']])}
+  <div class="m" style="margin-top:6px">غذّي الفرع بما يكفي</div>${sel('rt','RT',[[7,'7 أيام'],[14,'14 يوم'],[21,'21 يوم'],[30,'30 يوم']])}
+  <div class="m" style="margin-top:6px">الفرع</div>${sel('rbr','RBR',[['all','كل الفروع']].concat(L.map(b=>[b.id,b.name])))}
+  <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:20px;height:20px;min-height:0;margin:0" ${RF?'checked':''} onchange="RF=this.checked;R()"> الناقص بس</label>
+  ${buy.length?`<div class="c" style="border-color:var(--bad)"><b class="bad">⚠️ محتاج توريد للمخزن (${buy.length})</b>${buy.map(x=>`<div class="m">${esc(x.m.name)}: الفروع محتاجة ${x.need} والمخزن فيه ${x.w} ← ناقص ${x.need-x.w}</div>`).join('')}</div>`:''}
+  ${SL.length?'':'<div class="m bad">لسه مفيش مبيعات كفاية لحساب الاحتياج.</div>'}
+  ${grp}</details>`}
 function sortBar(){
   const opts=SORTS.filter(s=>me.adm||!s[2]).map(s=>`<option value="${s[0]}"${s[0]==SORT?' selected':''}>${s[1]}</option>`).join('');
   const sold=SORT.startsWith('sold');
@@ -136,9 +202,9 @@ function R(){
   if(!me.adm){
     calcSold();if(!me.adm&&SORT.match(/^(profit|margin)/))SORT='name';
     const mine=sortList(M.filter(m=>me.branches.some(l=>q(m.id,l)>0)));
-    a.innerHTML=hd+`<div class="c"><h2>الأدوية المتاحة في فرعك</h2>${searchBox()}${sortBar()}${mine.map(m=>`<div class="i" data-n="${esc(nz(m.name))}"><div>${esc(m.name)} <span class="m">· ${m.price} ج</span></div><div class="m">${me.branches.map(l=>esc(LN(l))+': '+q(m.id,l)).join(' · ')}</div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}</div>`).join('')||'<div class="m">لا توجد أدوية في فرعك</div>'}</div>`;applyQ();return}
+    a.innerHTML=hd+retCard()+`<div class="c"><h2>الأدوية المتاحة في فرعك</h2>${searchBox()}${sortBar()}${mine.map(m=>`<div class="i" data-n="${esc(nz(m.name))}"><div>${esc(m.name)} <span class="m">· ${m.price} ج</span></div><div class="m">${me.branches.map(l=>esc(LN(l))+': '+q(m.id,l)).join(' · ')}</div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}</div>`).join('')||'<div class="m">لا توجد أدوية في فرعك</div>'}</div>`;applyQ();return}
   const def=L.length?L[0].id:0;calcSold();const MS=sortList(M);
-  a.innerHTML=hd+`<div class="c"><h2>دواء جديد في المخزن</h2><input id="mn" placeholder="اسم الدواء"><div class="r"><input id="mc" type="number" placeholder="سعر الشراء"><input id="mp" type="number" placeholder="سعر البيع"></div><input id="mq" type="number" placeholder="الكمية"><button class="p" style="width:100%" onclick="newMed()">إضافة</button></div>
+  a.innerHTML=hd+repCard()+retCard()+`<div class="c"><h2>دواء جديد في المخزن</h2><input id="mn" placeholder="اسم الدواء"><div class="r"><input id="mc" type="number" placeholder="سعر الشراء"><input id="mp" type="number" placeholder="سعر البيع"></div><input id="mq" type="number" placeholder="الكمية"><button class="p" style="width:100%" onclick="newMed()">إضافة</button></div>
   <div class="c"><h2>الأدوية (${M.length})</h2>${searchBox()}${sortBar()}${MS.map(m=>{const w=q(m.id,0);return `<div class="i" data-n="${esc(nz(m.name))}"><div class="r" style="justify-content:space-between"><b>${esc(m.name)}</b><span class="m" style="text-align:left">شراء ${CO[m.id]??0} · بيع ${m.price}</span></div>${metric(m)?`<div class="m" style="color:var(--ac)">${esc(metric(m))}</div>`:''}
   <div class="m" style="margin:4px 0"><b class="${w<5?'bad':''}">المخزن: ${w}</b>${L.map(b=>' · '+esc(b.name)+': '+q(m.id,b.id)).join('')}</div>
   <div class="r"><button class="s" onclick="inb('${m.id}')">+ توريد</button><button class="s" onclick="pr('${m.id}')">تعديل السعر</button></div>
