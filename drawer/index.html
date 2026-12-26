@@ -48,9 +48,11 @@ async function load(){
     api('drawer_counts?select=*&branch_id=eq.'+b+'&date=lt.'+d+'&order=date.desc&limit=1'),
     api('drawer_counts?select=*&branch_id=eq.'+b+'&order=date.desc&limit=30'),
     me.role=='owner'?api('drawer_counts?select=branch_id,diff&date=gte.'+mo):Promise.resolve({ok:true,d:[]})]);
+  const mrr=await api('manual_returns?select=refund&branch_id=eq.'+b+'&date=eq.'+d);
   if(r.some(x=>!x))return;
-  if(r.some(x=>!x.ok)){alert(r.some(x=>x.net)?'الشبكة ضعيفة، جرّب تاني':'شغّل كود SQL الأول');D={rc:0,rec:null,prev:null,h:[],mo:[]};R();return}
-  D={rc:r[0].d.reduce((x,p)=>x+ +p.amount,0),rec:r[1].d[0]||null,prev:r[2].d[0]||null,h:r[3].d,mo:r[4].d};R()}
+  if(r.some(x=>!x.ok)){alert(r.some(x=>x.net)?'الشبكة ضعيفة، جرّب تاني':'شغّل كود SQL الأول');D={rc:0,rec:null,prev:null,h:[],mo:[],mr:0};R();return}
+  const mr=mrr&&mrr.ok&&Array.isArray(mrr.d)?mrr.d.reduce((x,z)=>x+ +z.refund,0):0;
+  D={rc:r[0].d.reduce((x,p)=>x+ +p.amount,0),rec:r[1].d[0]||null,prev:r[2].d[0]||null,h:r[3].d,mo:r[4].d,mr:mr};R()}
 function calcD(){
   const o=+N(val('do'))||0,p=+N(val('dp'))||0,c=val('dc'),ex=o+D.rc-p;
   $('ex').textContent=fm(ex);
@@ -74,18 +76,18 @@ function R(){
   <div class="c"><div class="r">${L.length>1?`<select onchange="st.b=+this.value;load()" style="margin:0">${L.map(b=>`<option value="${b.id}"${b.id==st.b?' selected':''}>${esc(b.name)}</option>`).join('')}</select>`:`<b>${esc(bn(st.b))}</b>`}
   ${own?`<input type="date" value="${st.d}" onchange="st.d=this.value;load()" style="margin:0">`:`<span class="m">${DN[new Date(st.d+'T00:00').getDay()]} ${esc(st.d)}</span>`}</div></div>`;
   if(!D){a.innerHTML=hd+'<div class="m">جاري التحميل...</div>';return}
-  const rec=D.rec,v={o:rec?rec.opening:(D.prev?D.prev.left_amt:0),p:rec?rec.paid_out:'',c:rec?rec.counted:'',h:rec?rec.handed:'',n:rec?(rec.note||''):''};
+  const rec=D.rec,v={o:rec?rec.opening:(D.prev?D.prev.left_amt:0),p:rec?rec.paid_out:(D.mr?D.mr:''),c:rec?rec.counted:'',h:rec?rec.handed:'',n:rec?(rec.note||''):''};
   const sm={};D.mo.forEach(x=>{const z=sm[x.branch_id]=sm[x.branch_id]||{s:0,o:0,n:0};z.n++;if(+x.diff<0)z.s+=-x.diff;else z.o+=+x.diff});
   a.innerHTML=hd+`<div class="c"><h2>${rec?'جرد اليوم اتسجّل (ممكن تعدّله)':'جرد اليوم'}</h2>
   <div class="lbl">كاش اليوم الفعلي من الفواتير (بيتحسب لوحده)</div><div class="big ok">${fm(D.rc)}</div>
   <div class="lbl" style="margin-top:8px">فكة أول اليوم${D.prev&&!rec?' (من جرد '+esc(D.prev.date)+')':''}</div><input id="do" type="number" value="${esc(v.o)}" oninput="calcD()">
-  <div class="lbl">مصروفات دفعتها من الدرج النهارده</div><input id="dp" type="number" value="${esc(v.p)}" placeholder="0" oninput="calcD()">
+  <div class="lbl">مصروفات دفعتها من الدرج النهارده${D.mr&&!rec?' (فيها مرتجعات '+fm(D.mr)+' اتحسبت لوحدها)':''}</div><input id="dp" type="number" value="${esc(v.p)}" placeholder="0" oninput="calcD()">
   <div class="r" style="margin:4px 0 8px"><div><div class="lbl">المفروض يبقى في الدرج</div><div class="big" id="ex"></div></div><div><div class="lbl">الفرق</div><div class="big" id="df">—</div></div></div>
   <div class="lbl">الكاش اللي عدّيته في الدرج دلوقتي</div><input id="dc" type="number" value="${esc(v.c)}" placeholder="اكتب اللي عدّيته" oninput="calcD()">
   <div class="lbl">المبلغ اللي هتسلّمه للمدير (اختياري)</div><input id="dh" type="number" value="${esc(v.h)}" placeholder="0">
   <input id="dn" placeholder="ملاحظة (اختياري)" value="${esc(v.n)}">
   <button class="p" style="width:100%" ${st.busy?'disabled':''} onclick="save()">${rec?'تحديث الجرد':'حفظ الجرد'}</button>
-  <div class="m" style="margin-top:6px">اللي هيفضل في الدرج بعد التسليم بيبقى فكة بكرة. المصروفات اللي دفعتها من الدرج لازم المدير يسجّلها في صفحته، هنا بتأثر على الجرد بس.</div></div>
+  <div class="m" style="margin-top:6px">اللي هيفضل في الدرج بعد التسليم بيبقى فكة بكرة. مرتجعات الأدوية (من صفحة المخزن) بتتحسب هنا لوحدها. أي مصروف تاني دفعته من الدرج اكتبه في خانة المصروفات، والمدير بيسجّله في صفحته.</div></div>
   ${own&&Object.keys(sm).length?`<div class="c"><h2>الشهر ده (كل الفروع)</h2>${Object.entries(sm).map(([id,z])=>`<div class="i"><span>${esc(bn(id))} <span class="m">${z.n} جرد</span></span><span>${z.s?'<b class="bad">عجز '+fm(z.s)+'</b> ':''}${z.o?'زيادة '+fm(z.o):''}${!z.s&&!z.o?'<b class="ok">مظبوط</b>':''}</span></div>`).join('')}</div>`:''}
   <div class="c"><h2>آخر الجرد في ${esc(bn(st.b))}</h2>${D.h.map(x=>`<div class="i"><div>${DN[new Date(x.date+'T00:00').getDay()]} ${esc(x.date.slice(5))}<div class="m">عدّ ${fm(x.counted)} · المفروض ${fm(x.expected)}${+x.handed?' · سُلّم '+fm(x.handed):''}</div></div>${dl(x)}</div>`).join('')||'<div class="m">لسه مفيش جرد</div>'}</div>`;
   calcD()}
