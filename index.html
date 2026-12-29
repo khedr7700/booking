@@ -56,8 +56,14 @@ input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 4px rgba(14,124
 .ok .big{width:76px;height:76px;border-radius:50%;margin:0 auto 12px;background:linear-gradient(135deg,var(--ok),#34c27a);color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(27,146,84,.35);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 .ok h2{justify-content:center;font-size:20px;margin:0 0 4px}.ok .sum{text-align:right;margin:14px 0}
-.contact{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--bd)}.contact:first-of-type{border-top:0}
-.contact a{background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--ot);text-decoration:none;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:800;direction:ltr;white-space:nowrap}
+.contact{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--bd)}.cl .contact:first-child{border-top:0}
+#ct{padding:0}#ct summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px;padding:15px}
+#ct summary::-webkit-details-marker{display:none}#ct summary::after{content:"⌄";font-size:22px;color:var(--mu);transition:transform .2s;line-height:1}
+#ct details[open] summary::after{transform:rotate(180deg)}#ct .cl{padding:0 15px 8px}
+.cb{display:flex;gap:6px;flex:none}.cb a{text-decoration:none;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:800;white-space:nowrap}
+.ca{background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--ot)}.cw{background:#25d366;color:#fff}
+a.fb{display:flex;align-items:center;justify-content:center;gap:10px;background:#1877f2;color:#fff;text-decoration:none;border-radius:18px;min-height:54px;font-weight:800;font-size:16px;margin-bottom:12px;box-shadow:0 8px 20px rgba(24,119,242,.28)}
+a.fb svg{width:24px;height:24px;fill:#fff}
 .foot{text-align:center;margin:6px 0}.foot a{color:var(--ac);font-weight:700;text-decoration:none}
 .sk{height:64px;border-radius:16px;background:linear-gradient(90deg,var(--bd),var(--inp),var(--bd));background-size:200% 100%;animation:sh 1.2s infinite;margin-bottom:9px}@keyframes sh{to{background-position:-200% 0}}
 </style>
@@ -69,7 +75,8 @@ input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 4px rgba(14,124
 <div class="chips"><span>🌿 علاج طبيعي</span><span>🥗 تغذية علاجية</span><span>✅ تأكيد فوري</span></div></div>
 <div class="prog" id="pg"></div>
 <div id="a"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
-<div class="c" id="ct"><h2>📞 للتواصل مع الفروع</h2></div>
+<div class="c" id="ct"></div>
+<a class="fb" href="https://www.facebook.com/profile.php?id=61552160866595" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg>تابعونا على فيسبوك</a>
 <p class="foot m">عايز تلغي حجزك؟ <a href="/cancel/">اضغط هنا</a></p>
 </main>
 <script>
@@ -82,94 +89,11 @@ const MN=['يناير','فبراير','مارس','أبريل','مايو','يون
 const INFO=[[/نوب/,'0101-685-2077','01016852077','بجوار مسجد الأمير طريف'],[/(أبو|ابو)/,'0155-699-5454','01556995454','بجوار المدرسة الابتدائية'],[/حجايز/,'0115-245-1896','01152451896','جمعية تنمية المجتمع المحلي، خلف الوحدة الصحية بكفر سعد'],[/غزال/,'0115-245-1896','01152451896','جمعية تنمية المجتمع المحلي بغزالة، بجوار المدرسة الابتدائية']];
 const info=n=>{const x=INFO.find(i=>i[0].test(n||''));return x?{ph:x[1],tel:x[2],ad:x[3]}:{ph:'',tel:'',ad:''}};
 const ICON={nutrition:'🥗',physio:'🌿'};
+const RL={nutrition:'تغذية علاجية',physio:'علاج طبيعي'};
+const short=s=>{if(!s)return '';const w=String(s.name||'').split(' ')[0];return ['كشف','متابعة','جلسة'].includes(w)?w:s.name};
+const slabel=s=>s?short(s)+' · '+(RL[s.resource]||''):'';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const dg=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
-const lab=m=>{const h=m/60|0;return (h%12||12)+':'+pad(m%60)+' '+(h>=12?'م':'ص')};
-const nowC=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
-const isoD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let B=[],HR=[],SV=[],CP=[],st={step:1,msg:'',busy:false};
-try{const s=JSON.parse(localStorage.getItem('wc_client')||'null');if(s){st.n=s.n||'';st.p=s.p||''}}catch(e){}
-async function init(){
-  try{[B,HR,SV,CP]=await Promise.all([get('branches?select=*&order=id'),get('branch_hours?select=*'),get('services?select=*&bookable=eq.true'),get('branch_capacity?select=*')]);
-  if(!Array.isArray(B)||!Array.isArray(CP)||!Array.isArray(HR)||!Array.isArray(SV))throw 0}catch(e){$('a').innerHTML='<div class="c empty">حصل خطأ في التحميل، تأكد من النت وجرّب تاني<br><button class="btn" style="margin-top:12px" onclick="location.reload()">إعادة المحاولة</button></div>';return}
-  $('ct').innerHTML='<h2>📞 للتواصل مع الفروع</h2>'+B.map(b=>{const i=info(b.name);return `<div class="contact"><div><b>${esc(b.name)}</b><div class="m">${esc(i.ad)}</div></div>${i.tel?`<a href="tel:${i.tel}">${i.ph}</a>`:''}</div>`}).join('');
-  R()}
-const svc=()=>SV.find(x=>x.branch_id==st.b&&x.name==st.s);
-const cap=()=>CP.find(x=>x.branch_id==st.b&&x.resource==(svc()||{}).resource);
-const br=()=>B.find(x=>x.id==st.b)||{};
-function days(b){const o=[],n=nowC();for(let i=0;i<=30;i++){const d=new Date(n);d.setDate(n.getDate()+i);const h=HR.find(x=>x.branch_id==b&&x.dow==d.getDay());if(h)o.push({iso:isoD(d),d,i,h})}return o}
-function wk(b){const ds=[...new Set(HR.filter(x=>x.branch_id==b).map(x=>x.dow))].sort((a,c)=>((a+1)%7)-((c+1)%7));return ds.map(x=>DN[x]).join(' · ')}
-let r_d=null;
-async function loadWins(){const s0=svc();const r=await rpc('get_windows',{p_branch:st.b,p_date:st.d,p_res:s0.resource});if(st.d!==r_d)return;st.wins=Array.isArray(r)?r:[];R()}
-function avail(){
-  const s=svc(),c=cap(),n=nowC(),td=isoD(n),nm=n.getHours()*60+n.getMinutes();
-  return st.wins.map(w=>({m:+w.ws.slice(0,2)*60+ +w.ws.slice(3,5),left:w.cap-w.used})).filter(w=>w.left>=s.units&&!(st.d==td&&w.m+c.window_min<=nm))}
-function pick(k,v){
-  st[k]=v;
-  if(k=='b'){st.s=st.d=st.t=null;st.wins=null;st.step=2}
-  if(k=='s'){st.d=st.t=null;st.wins=null;st.step=3}
-  if(k=='d'){st.t=null;st.wins=null;r_d=v;st.step=4}
-  if(k=='t')st.step=5;
-  st.msg='';R();if(k=='d')loadWins();
-  const e=document.querySelector('[data-cur]');if(e)setTimeout(()=>e.scrollIntoView({behavior:'smooth',block:'start'}),60)}
-function edit(n){st.step=n;if(n<=1){st.b=null;st.s=st.d=st.t=null}else if(n==2){st.s=st.d=st.t=null}else if(n==3){st.d=st.t=null}else if(n==4)st.t=null;st.wins=null;R();if(n==4&&st.d){r_d=st.d;loadWins()}}
-const done=(n,t,sub)=>`<div class="c done" onclick="edit(${n})"><div class="row"><div class="ck">✓</div><div><b>${t}</b><small>${sub}</small></div><span class="chg">تغيير</span></div></div>`;
-function dayLabel(x){return x.i==0?'اليوم':x.i==1?'بكرة':DN[x.d.getDay()]}
-function R(){
-  if(st.done){
-    const i=info(st.done.bn);
-    $('pg').innerHTML='<i class="on"></i>'.repeat(5);
-    $('a').innerHTML=`<div class="c ok"><div class="big">✓</div><h2>تم تسجيل حجزك</h2><div class="m">هنستناك إن شاء الله 💚</div>
-    <div class="sum"><div><span>الفرع</span><b>${esc(st.done.bn)}</b></div><div><span>الخدمة</span><b>${esc(st.done.s)}</b></div><div><span>اليوم</span><b>${esc(st.done.dl)}</b></div><div><span>الفترة</span><b>${esc(st.done.tl)}</b></div><div><span>الاسم</span><b>${esc(st.done.n)}</b></div></div>
-    <div class="m">هتتكشف بالدور داخل الفترة. ${i.ad?'العنوان: '+esc(i.ad)+'.':''}</div>
-    ${i.tel?`<a class="btn sec" href="tel:${i.tel}">📞 اتصل بالفرع ${i.ph}</a>`:''}
-    <a class="btn sec" href="${st.done.ics}" download="appointment.ics">📅 ضيفه على التقويم</a>
-    <a class="btn sec" href="/cancel/">إلغاء الحجز</a>
-    <button class="btn sec" onclick="again()">حجز موعد تاني</button></div>`;return}
-  $('pg').innerHTML=[1,2,3,4,5].map(i=>`<i class="${i<=st.step?'on':''}"></i>`).join('');
-  let h='';
-  if(st.b&&st.step>1)h+=done(1,esc(br().name),esc(info(br().name).ad));
-  else h+=`<div class="c" data-cur="1"><h2><em>1</em> اختار الفرع</h2>${B.map(b=>{const i=info(b.name);return `<button class="opt ${st.b==b.id?'on':''}" onclick="pick('b',${b.id})"><div class="t">${esc(b.name)}<span class="m">${esc(i.ph)}</span></div><div class="s">${esc(i.ad)}</div><div class="s">📅 ${esc(wk(b.id))}</div></button>`}).join('')}</div>`;
-  if(st.b&&st.step>=2){
-    if(st.s&&st.step>2)h+=done(2,esc(st.s),(svc()?svc().price+' ج':''));
-    else h+=`<div class="c" data-cur="1"><h2><em>2</em> اختار الخدمة</h2>${SV.filter(s=>s.branch_id==st.b&&s.resource).map(s=>`<button class="opt ${st.s==s.name?'on':''}" onclick="pick('s',this.dataset.n)" data-n="${esc(s.name)}"><div class="t"><span>${ICON[s.resource]||'•'} ${esc(s.name)}</span><span class="pr">${esc(s.price)} ج</span></div></button>`).join('')||'<div class="empty">لا توجد خدمات متاحة للحجز في الفرع ده</div>'}</div>`}
-  if(st.s&&st.step>=3){
-    const ds=days(st.b);
-    if(st.d&&st.step>3){const x=ds.find(z=>z.iso==st.d);h+=done(3,x?dayLabel(x)+' '+x.d.getDate()+' '+MN[x.d.getMonth()]:st.d,x?DN[x.d.getDay()]:'')}
-    else h+=`<div class="c" data-cur="1"><h2><em>3</em> اختار اليوم</h2>${ds.length?`<div class="days">${ds.map(x=>`<button class="day ${st.d==x.iso?'on':''}" onclick="pick('d','${x.iso}')"><small>${dayLabel(x)}</small><b>${x.d.getDate()}</b><span>${MN[x.d.getMonth()]}</span></button>`).join('')}</div>`:'<div class="empty">مفيش أيام متاحة للحجز دلوقتي</div>'}</div>`}
-  if(st.d&&st.step>=4){
-    const c=cap();
-    if(st.t!=null&&st.step>4)h+=done(4,lab(st.t)+' – '+lab(st.t+c.window_min),'هتتكشف بالدور داخل الفترة');
-    else{const w=st.wins?avail():[];h+=`<div class="c" data-cur="1"><h2><em>4</em> اختار الفترة</h2>${st.msg&&st.t==null?`<div class="err" style="margin:0 0 9px">${esc(st.msg)}</div>`:''}${!st.wins?'<div class="sk"></div><div class="sk"></div>':w.length?`<div class="times">${w.map(x=>`<button class="tm ${st.t===x.m?'on':''}" onclick="pick('t',${x.m})">${lab(x.m)} – ${lab(x.m+c.window_min)}<small class="${x.left<=2?'low':''}">${x.left<=2?'باقي '+x.left+' بس':'متاح'}</small></button>`).join('')}</div><p class="m" style="margin:10px 2px 0">هتتكشف بالدور داخل الفترة اللي تختارها.</p>`:'<div class="empty">مفيش فترات فاضية في اليوم ده، اختار يوم تاني</div>'}</div>`}}
-  if(st.t!=null&&st.step>=5){
-    const c=cap(),ds=days(st.b),x=ds.find(z=>z.iso==st.d);
-    h+=`<div class="c" data-cur="1"><h2><em>5</em> بياناتك</h2>
-    <div class="sum"><div><span>الفرع</span><b>${esc(br().name)}</b></div><div><span>الخدمة</span><b>${esc(st.s)}</b></div><div><span>الميعاد</span><b>${x?dayLabel(x)+' '+x.d.getDate()+' '+MN[x.d.getMonth()]:esc(st.d)}</b></div><div><span>الفترة</span><b>${lab(st.t)} – ${lab(st.t+c.window_min)}</b></div></div>
-    <label for="n">الاسم</label><input id="n" placeholder="اسمك بالكامل" value="${esc(st.n||'')}" oninput="st.n=this.value" autocomplete="name">
-    <label for="p">رقم الموبايل</label><input id="p" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(st.p||'')}" oninput="st.p=this.value" autocomplete="tel">
-    <button class="btn" id="go" ${st.busy?'disabled':''} onclick="send()">${st.busy?'جاري الحجز...':'تأكيد الحجز'}</button><div class="err" id="er">${esc(st.msg)}</div></div>`}
-  $('a').innerHTML=h}
-function again(){const n=st.n,p=st.p;st={step:1,msg:'',busy:false,n,p};R();window.scrollTo({top:0,behavior:'smooth'})}
-function ics(){const c=cap(),d=st.d.replace(/-/g,''),a=pad(st.t/60|0)+pad(st.t%60)+'00',e=st.t+c.window_min,b=pad(e/60|0)+pad(e%60)+'00';
-  const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeCare//AR','BEGIN:VEVENT','UID:'+Date.now()+'@wecare','DTSTAMP:'+d+'T'+a+'Z','DTSTART;TZID=Africa/Cairo:'+d+'T'+a,'DTEND;TZID=Africa/Cairo:'+d+'T'+b,'SUMMARY:موعد في مركز وي كير - '+st.s,'LOCATION:مركز وي كير - '+br().name,'END:VEVENT','END:VCALENDAR'].join('\r\n');
-  return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(t)}
-async function send(){
-  if(st.busy)return;
-  const n=(st.n||'').trim(),p=dg(st.p||'');
-  if(n.length<2){st.msg='اكتب اسمك';return R()}
-  if(!/^01\d{9}$/.test(p)){st.msg='اكتب رقم موبايل صحيح (11 رقم بيبدأ بـ 01)';return R()}
-  st.busy=true;st.msg='';R();
-  const m=st.t,t=pad(m/60|0)+':'+pad(m%60),c=cap();
-  let r;try{r=await rpc('public_book',{p_branch:st.b,p_date:st.d,p_time:t,p_service:st.s,p_name:n,p_phone:p})}catch(e){r=null}
-  st.busy=false;
-  if(r==='ok'){
-    try{localStorage.setItem('wc_client',JSON.stringify({n,p}))}catch(e){}
-    const x=days(st.b).find(z=>z.iso==st.d);
-    st.done={bn:br().name,s:st.s,dl:x?DN[x.d.getDay()]+' '+x.d.getDate()+' '+MN[x.d.getMonth()]:st.d,tl:lab(m)+' – '+lab(m+c.window_min),n:n,ics:ics()};R();window.scrollTo({top:0,behavior:'smooth'})}
-  else{st.msg=r===null?'الشبكة ضعيفة، جرّب تاني':(typeof r=='string'?r:'حصل خطأ، جرّب تاني');if(typeof r=='string'&&/(كاملة|مكان|ممتلئ|محجوز)/.test(r)){st.t=null;st.step=4;st.wins=null;r_d=st.d;R();loadWins()}else R()}}
-init();
-</script>
-</body>
-</html>
+const lab
