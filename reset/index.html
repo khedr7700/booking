@@ -43,15 +43,15 @@ async function init(){
 async function go(){
   if(busy)return;
   if(val('cf')!=='مسح')return alert('اكتب كلمة: مسح بالظبط');
-  if(!val('pw'))return alert('اكتب رقمك السري');
+  if(!$('pw').value)return alert('اكتب رقمك السري');
   const w=[];if($('wpt').checked)w.push('ملفات المرضى والحجوزات');if($('wiv').checked)w.push('الفواتير والحسابات');if($('wm').checked)w.push('أسماء الأدوية');if($('wp').checked)w.push('حساباتك الشخصية');
   if(!confirm('هيتمسح نهائياً: الكميات والمصروفات والجرد والمتابعة والشكاوى'+(w.length?' + '+w.join(' + '):'')+'.\n'+(w.length?'':'ملفات المرضى والفواتير وأسماء الأدوية هتفضل.\n')+'تكمل؟'))return;
   busy=true;R();
   try{
-    let em;try{em=JSON.parse(atob(S.at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email}catch(e){}
-    const ck=await fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({email:em,password:val('pw')})});
-    if(!ck.ok){alert('الرقم السري غلط');return}
-    const r=await api('rpc/factory_reset',{method:'POST',body:JSON.stringify({p_confirm:'مسح',p_wipe_patients:$('wpt').checked,p_wipe_invoices:$('wiv').checked,p_wipe_meds:$('wm').checked,p_wipe_personal:$('wp').checked})});
+    const pw=$('pw').value,nm=pw.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const call=p=>api('rpc/factory_reset',{method:'POST',body:JSON.stringify({p_confirm:'مسح',p_password:p,p_wipe_patients:$('wpt').checked,p_wipe_invoices:$('wiv').checked,p_wipe_meds:$('wm').checked,p_wipe_personal:$('wp').checked})});
+    let r=await call(pw);
+    if(r&&r.d==='الرقم السري غلط'&&nm!==pw)r=await call(nm);
     if(!r)return;if(r.net){alert('الشبكة ضعيفة. اتأكد من الأعداد تحت قبل ما تحاول تاني');await init();return}
     if(r.d!=='ok'){alert(r.ok?r.d:'حصل خطأ، جرّب تاني');return}
     alert('تم ضبط المصنع ✓ السيستم رجع نضيف.');await init()
@@ -77,7 +77,7 @@ function R(){
   <label class="k"><input type="checkbox" id="wm" onchange="dep('m')"> امسح أسماء الأدوية وأسعارها (بيمسح الفواتير معاها)</label>
   <label class="k"><input type="checkbox" id="wp"> امسح كمان حساباتي الشخصية (دخل ومصروف)</label>
   <div class="m">للتأكيد اكتب كلمة: <b>مسح</b></div><input id="cf" type="text" autocomplete="off" placeholder="مسح">
-  <div class="m">واكتب الرقم السري بتاعك</div><input id="pw" type="password" autocomplete="off" placeholder="الرقم السري">
+  <div class="m">واكتب الرقم السري بتاعك (نفس رقم دخول المدير)</div><input id="pw" type="password" autocomplete="off" placeholder="الرقم السري">
   <button class="d" ${busy?'disabled':''} onclick="go()">${busy?'جاري المسح...':'🗑️ امسح كل بيانات التشغيل'}</button></div>`}
 if(S)init();else R();
 </script></body></html>
